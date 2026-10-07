@@ -15,9 +15,12 @@ Chrome-extensie (Manifest V3) die een **Google-style AI-overzicht** injecteert i
 ## Installeren (developer mode)
 
 1. Haal een **gratis Groq-key** op: https://console.groq.com/keys → Create API Key (`gsk_…`).
-2. `chrome://extensions` → Developer mode aan → **Load unpacked** → kies deze map.
+2. `chrome://extensions` → Developer mode aan → **Load unpacked** → kies deze map
+   (of download `startpage-ai-v*.zip` bij een workflow-run onder Actions → build → Artifacts en pak uit).
 3. Klik het extensie-icoon → plak je Groq-key (blijft lokaal in `chrome.storage`), kies model, Opslaan.
 4. Zoek op https://www.startpage.com → AI-overzicht verschijnt bovenaan.
+
+> Handmatig een zip bouwen: Actions → **build** → Run workflow. Bij een `v*`-tag (bv. `v1.0.0`) wordt de zip automatisch als GitHub Release gepubliceerd.
 
 ## Exa (optioneel)
 
