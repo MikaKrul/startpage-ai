@@ -1,0 +1,38 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Valideer manifest
+        run: node -e "const m=JSON.parse(require('fs').readFileSync('manifest.json','utf8')); if(m.manifest_version!==3) throw new Error('geen MV3'); console.log('manifest OK:', m.name, m.version)"
+
+      - name: Pak extensie in als zip
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          ZIP="startpage-ai-v${VERSION}.zip"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          zip -r "$ZIP" manifest.json content.js background.js popup.html popup.js styles.css
+          unzip -l "$ZIP"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: startpage-ai-extension
+          path: ${{ env.ZIP }}
+          retention-days: 30
+
+      - name: Maak GitHub Release (alleen bij v*-tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" "${{ env.ZIP }}" --title "${{ github.ref_name }}" --generate-notes
