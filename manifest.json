@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Startpage AI Overzicht",
+  "version": "1.0.0",
+  "description": "Injecteert een Google-style AI-overzicht (via gratis Groq API) in Startpage zoekresultaten. Gebruikt Startpage-resultaten als context, optioneel verrijkt met Exa.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://*.startpage.com/*",
+    "https://api.groq.com/*",
+    "https://api.exa.ai/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.startpage.com/*"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Startpage AI Overzicht"
+  }
+}

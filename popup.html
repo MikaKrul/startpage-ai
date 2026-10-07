@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<style>
+  body { width: 300px; margin: 0; padding: 14px; font: 13px/1.5 system-ui, sans-serif; color: #1a1a2e; }
+  h1 { font-size: 14px; margin: 0 0 10px; }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #c9c9d6; border-radius: 8px; }
+  .hint { color: #555; font-size: 12px; margin: 4px 0 0; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  button.save { width: 100%; margin-top: 12px; padding: 9px; border: 0; border-radius: 10px; background: #5b5bd6; color: #fff; font-weight: 700; cursor: pointer; }
+  button.save:hover { background: #4a4ac4; }
+  #status { margin-top: 8px; font-size: 12px; min-height: 18px; color: #2a7a2a; }
+  a { color: #5b5bd6; }
+</style>
+</head>
+<body>
+  <h1>✦ Startpage AI Overzicht</h1>
+  <label for="groq">Groq API-key (gratis, vereist)</label>
+  <input id="groq" type="password" placeholder="gsk_…" autocomplete="off" />
+  <p class="hint">Gratis key via <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a> → Create API Key. Key blijft lokaal in je browser.</p>
+
+  <label for="model">Model</label>
+  <select id="model">
+    <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (aanbevolen)</option>
+    <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (snel)</option>
+    <option value="gemma2-9b-it">gemma2-9b-it</option>
+    <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
+  </select>
+
+  <label for="exa">Exa API-key (optioneel)</label>
+  <input id="exa" type="password" placeholder="Extra zoekverrijking" autocomplete="off" />
+  <p class="hint">Zonder Exa gebruikt de extensie alleen de Startpage-resultaten op de pagina. Met Exa worden ze verrijkt.</p>
+
+  <div class="row"><input id="auto" type="checkbox" style="width:auto" /> <label for="auto" style="margin:0;font-weight:400">Automatisch genereren</label></div>
+
+  <button class="save" id="save">Opslaan</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

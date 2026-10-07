@@ -1,0 +1,9 @@
+{
+  "name": "startpage-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:exa": "node scripts/test-exa.mjs"
+  }
+}

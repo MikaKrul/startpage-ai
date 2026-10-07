@@ -1,0 +1,276 @@
+// Startpage AI Overzicht – content script
+// Wordt uitgevoerd op startpage.com. Taken:
+// 1. Zoekopdracht + resultaten uit de DOM scrapen (gratis context, geen extra API nodig)
+// 2. "AI-overzicht" tab naast "Alle" injecteren + Google-style panel boven webresultaten
+// 3. Background service worker om Groq (/ Exa) aan te roepen vragen (geen CORS in content script)
+(() => {
+  const PANEL_ID = "sp-ai-overview-panel";
+  const TAB_ID = "sp-ai-overview-tab";
+  const DEBUG = false;
+  const log = (...a) => DEBUG && console.log("[sp-ai]", ...a);
+
+  const getQuery = () => {
+    const url = new URL(location.href);
+    for (const k of ["query", "q", "search"]) {
+      const v = url.searchParams.get(k);
+      if (v && v.trim()) return v.trim();
+    }
+    const input =
+      document.querySelector('input[name="q"], input[name="query"], input[type="search"], input[type="text"]');
+    return (input?.value || "").trim();
+  };
+
+  // ---- 1. Zoekresultaten scrapen ----
+  // Startpage markup wisselt (w-gl__result / .result / .web-result). Daarom
+  // meerdere selectoren + generieke fallback op externe links met snippet-tekst.
+  function scrapeResults(max = 8) {
+    const out = [];
+    const seen = new Set();
+    const cards = document.querySelectorAll(
+      ".w-gl__result, div.result, .web-result, section[class*='result'], div[class*='w-gl__result-body']"
+    );
+    const pickText = (el) =>
+      (el?.innerText || el?.textContent || "").replace(/\s+/g, " ").trim();
+
+    const push = (title, url, snippet) => {
+      if (!title || !url) return;
+      try {
+        const u = new URL(url, location.origin);
+        if (!/^https?:/.test(u.protocol)) return;
+        // Interne startpage-links overslaan
+        if (u.hostname.includes("startpage.com")) {
+          // behoud alleen echte out-links via ?url= / redirect-param
+          const real = u.searchParams.get("url") || u.searchParams.get("u");
+          if (!real) return;
+          url = real;
+        }
+        const key = url.split("#")[0];
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ title: title.slice(0, 200), url: url.slice(0, 500), snippet: (snippet || "").slice(0, 600) });
+      } catch { /* negeer */ }
+    };
+
+    cards.forEach((card) => {
+      if (out.length >= max) return;
+      const link =
+        card.querySelector("a.w-gl__result-title, a.result-link, a[class*='title']") ||
+        card.querySelector("a[href^='http']");
+      const title = link ? pickText(link) : "";
+      const url = link?.href || "";
+      const snip =
+        card.querySelector(".w-gl__description, p[class*='description'], p") || null;
+      push(title, url, snip ? pickText(snip) : pickText(card).slice(title.length, title.length + 400));
+    });
+
+    // Fallback: losse externe links met omliggende tekst
+    if (out.length < 3) {
+      document.querySelectorAll("#main a[href^='http'], main a[href^='http']").forEach((a) => {
+        if (out.length >= max) return;
+        const title = pickText(a);
+        if (title.length < 15 || title.length > 200) return;
+        const parent = a.closest("div, li, section");
+        const snippet = parent ? pickText(parent).slice(0, 400) : "";
+        push(title, a.href, snippet);
+      });
+    }
+    log("scraped", out.length, out);
+    return out.slice(0, max);
+  }
+
+  // ---- 2a. Tab naast "Alle" injecteren ----
+  function injectTab(onClick) {
+    if (document.getElementById(TAB_ID)) return;
+    // Zoek de tab-rij: bevat "Alle" + "Afbeeldingen"
+    const candidates = [...document.querySelectorAll("nav a, nav button, div[role='tablist'] *, ul li a, ul li button")];
+    const alle = candidates.find((el) => /^\s*Alle\s*$/i.test(el.textContent || ""));
+    if (!alle) {
+      log("tab-rij niet gevonden");
+      return;
+    }
+    const tab = document.createElement("button");
+    tab.id = TAB_ID;
+    tab.type = "button";
+    tab.className = "sp-ai-tab";
+    tab.innerHTML = `<span class="sp-ai-spark">✦</span> AI-overzicht`;
+    tab.title = "Toon AI-overzicht";
+    tab.addEventListener("click", onClick);
+    // Zelfde look als Startpage-tabs: kopieer classes van "Alle"-tab
+    tab.setAttribute("role", "tab");
+    alle.insertAdjacentElement("afterend", tab);
+    log("tab geïnjecteerd");
+  }
+
+  // ---- 2b. Panel boven webresultaten (Google-style) ----
+  function ensurePanel(query) {
+    let panel = document.getElementById(PANEL_ID);
+    if (panel) return panel;
+    panel = document.createElement("section");
+    panel.id = PANEL_ID;
+    panel.setAttribute("aria-live", "polite");
+    panel.innerHTML = `
+      <div class="sp-ai-head">
+        <span class="sp-ai-spark">✦</span>
+        <span class="sp-ai-title">AI-overzicht</span>
+        <span class="sp-ai-badge">Experimenteel · Groq</span>
+        <span class="sp-ai-spacer"></span>
+        <button class="sp-ai-toggle" type="button" aria-expanded="true" title="Inklappen">▾</button>
+      </div>
+      <div class="sp-ai-query"></div>
+      <div class="sp-ai-body"><div class="sp-ai-skeleton"><span></span><span></span><span></span></div><p class="sp-ai-status">Antwoord genereren…</p></div>
+      <div class="sp-ai-sources"></div>
+      <div class="sp-ai-foot"><span class="sp-ai-disc">AI kan fouten maken. Controleer belangrijke info via de bronnen.</span><button class="sp-ai-retry" type="button">↻ Opnieuw</button></div>`;
+
+    panel.querySelector(".sp-ai-toggle").addEventListener("click", (e) => {
+      const body = panel.querySelector(".sp-ai-body");
+      const src = panel.querySelector(".sp-ai-sources");
+      const open = body.style.display !== "none";
+      body.style.display = open ? "none" : "";
+      src.style.display = open ? "none" : "";
+      e.currentTarget.textContent = open ? "▸" : "▾";
+      e.currentTarget.setAttribute("aria-expanded", String(!open));
+    });
+    panel.querySelector(".sp-ai-retry").addEventListener("click", () => generate(query, true));
+
+    // Anker: label "Webresultaten" of eerste resultaat-kaart
+    const anchor =
+      [...document.querySelectorAll("div, p, h2, span")].find((el) =>
+        /^\s*Webresultaten\s*$/i.test(el.textContent || "")
+      ) ||
+      document.querySelector(".w-gl__result, div.result, .web-result, #main, main");
+    if (anchor) {
+      (anchor.closest("main") || anchor.parentElement)?.insertBefore?.(panel, anchor);
+      if (!panel.isConnected) anchor.insertAdjacentElement("beforebegin", panel);
+    } else {
+      document.body.prepend(panel);
+    }
+    return panel;
+  }
+
+  function renderSources(sources) {
+    const box = document.querySelector(`#${PANEL_ID} .sp-ai-sources`);
+    if (!box) return;
+    if (!sources?.length) {
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML =
+      `<div class="sp-ai-src-title">Bronnen</div>` +
+      sources
+        .map((s, i) => {
+          let host = "";
+          try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch { /* */ }
+          const t = (s.title || host || s.url).replace(/</g, "&lt;");
+          return `<a class="sp-ai-chip" href="${s.url}" target="_blank" rel="noopener"><span class="sp-ai-n">${i + 1}</span><span class="sp-ai-chip-t">${t}</span><span class="sp-ai-chip-h">${host}</span></a>`;
+        })
+        .join("");
+  }
+
+  // Mini-markdown → HTML (veilig: eerst escapen, dan formatteren)
+  function mdToHtml(md) {
+    let esc = (md || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    // code blocks ``` ```
+    esc = esc.replace(/```([\s\S]*?)```/g, (_, c) => `<pre>${c}</pre>`);
+    // headings
+    esc = esc.replace(/^### (.*)$/gm, "<h4>$1</h4>").replace(/^## (.*)$/gm, "<h3>$1</h3>");
+    // bold / italic
+    esc = esc.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|\W)\*(.+?)\*/g, "$1<em>$2</em>");
+    // lijsten
+    esc = esc.replace(/^\s*[-•] (.*)$/gm, "<li>$1</li>");
+    esc = esc.replace(/((?:<li>.*<\/li>\n?)+)/g, "<ul>$1</ul>");
+    esc = esc.replace(/^\s*\d+[.)] (.*)$/gm, "<li>$1</li>");
+    // citaties [1] → superscript-link
+    esc = esc.replace(/\[(\d{1,2})\]/g, '<sup class="sp-ai-cite">[$1]</sup>');
+    // paragrafen
+    esc = esc
+      .split(/\n{2,}/)
+      .map((p) => (/^<(h3|h4|ul|pre|li)/.test(p.trim()) ? p : `<p>${p.replace(/\n/g, "<br>")}</p>`))
+      .join("");
+    // links
+    esc = esc.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return esc;
+  }
+
+  async function generate(query, force = false) {
+    const panel = ensurePanel(query);
+    const body = panel.querySelector(".sp-ai-body");
+    const qEl = panel.querySelector(".sp-ai-query");
+    qEl.textContent = `“${query}”`;
+    if (!force && panel.dataset.q === query && panel.dataset.done === "1") return;
+    panel.dataset.q = query;
+
+    const results = scrapeResults(8);
+    if (!results.length && !force) {
+      // Resultaten laden nog? eenmalig opnieuw proberen
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    const fresh = scrapeResults(8);
+    body.innerHTML = `<div class="sp-ai-skeleton"><span></span><span></span><span></span></div><p class="sp-ai-status">Antwoord genereren op basis van ${fresh.length || "de"} zoekresultaten…</p>`;
+    renderSources(fresh);
+
+    try {
+      const resp = await chrome.runtime.sendMessage({
+        type: "GENERATE_AI_OVERVIEW",
+        query,
+        results: fresh,
+        url: location.href,
+      });
+      if (!resp?.ok) {
+        if (resp?.code === "NO_GROQ_KEY") {
+          body.innerHTML = `<p class="sp-ai-error">Voeg eerst je <strong>gratis Groq API-key</strong> toe via de extensie-popup (icoon in de werkbalk → <em>Startpage AI Overzicht</em>). Haal er een op via <code>console.groq.com/keys</code>.</p>`;
+        } else {
+          body.innerHTML = `<p class="sp-ai-error">Genereren mislukt: ${(resp?.error || "onbekende fout").toString().slice(0, 300)}</p>`;
+        }
+        return;
+      }
+      body.innerHTML = `<div class="sp-ai-answer">${mdToHtml(resp.answer)}</div>` +
+        (resp.usedExa ? `<p class="sp-ai-meta">Verrijkt met Exa-zoekresultaten.</p>` : `<p class="sp-ai-meta">Gebaseerd op Startpage-resultaten op deze pagina.</p>`);
+      if (resp.sources?.length) renderSources(resp.sources);
+      panel.dataset.done = "1";
+    } catch (e) {
+      body.innerHTML = `<p class="sp-ai-error">Genereren mislukt: ${String(e?.message || e).slice(0, 300)}</p>`;
+    }
+  }
+
+  function scrollToPanel() {
+    const panel = document.getElementById(PANEL_ID);
+    if (panel) {
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      panel.classList.remove("sp-ai-flash");
+      void panel.offsetWidth;
+      panel.classList.add("sp-ai-flash");
+    }
+  }
+
+  async function boot() {
+    if (!/startpage\.com$/.test(location.hostname) && !location.hostname.endsWith(".startpage.com")) return;
+    const query = getQuery();
+    if (!query) return;
+    injectTab(scrollToPanel);
+    ensurePanel(query);
+    const { autoGenerate = true } = await chrome.storage.local.get("autoGenerate").catch(() => ({}));
+    if (autoGenerate) {
+      // Wacht kort tot resultaten in DOM staan
+      setTimeout(() => generate(query), 900);
+    } else {
+      const body = document.querySelector(`#${PANEL_ID} .sp-ai-body`);
+      if (body) body.innerHTML = `<button class="sp-ai-cta" type="button">✦ Genereer AI-overzicht voor “${query.replace(/</g, "&lt;")}”</button>`;
+      document.querySelector(`#${PANEL_ID} .sp-ai-cta`)?.addEventListener("click", () => generate(query, true));
+    }
+  }
+
+  // SPA-navigatie binnen Startpage opvangen
+  let lastHref = location.href;
+  setInterval(() => {
+    if (location.href !== lastHref) {
+      lastHref = location.href;
+      document.getElementById(PANEL_ID)?.remove();
+      document.getElementById(TAB_ID)?.remove();
+      boot();
+    }
+  }, 1000);
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
