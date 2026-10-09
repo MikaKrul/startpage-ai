@@ -153,12 +153,12 @@
         <span class="sp-ai-spark">✦</span>
         <span class="sp-ai-title">AI-overzicht</span>
         <span class="sp-ai-spacer"></span>
+        <button class="sp-ai-retry" type="button" title="Opnieuw genereren">↻ Opnieuw</button>
         <button class="sp-ai-toggle" type="button" aria-expanded="true" title="Inklappen">▾</button>
       </div>
       <div class="sp-ai-query"></div>
       <div class="sp-ai-body"><div class="sp-ai-skeleton"><span></span><span></span><span></span></div><p class="sp-ai-status">Antwoord genereren…</p></div>
-      <div class="sp-ai-sources"></div>
-      <div class="sp-ai-foot"><span class="sp-ai-disc">AI kan fouten maken. Controleer belangrijke info via de bronnen.</span><button class="sp-ai-retry" type="button">↻ Opnieuw</button></div>`;
+      <div class="sp-ai-sources"></div>`;
 
     panel.querySelector(".sp-ai-toggle").addEventListener("click", (e) => {
       const body = panel.querySelector(".sp-ai-body");

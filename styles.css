@@ -41,12 +41,10 @@
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .sp-ai-chip-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .sp-ai-chip-h { color: #9aa0b8; }
-.sp-ai-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
-.sp-ai-disc { font-size: 11px; color: #9aa0b8; }
+.sp-ai-retry { background: none; border: 1px solid #3d4a73; border-radius: 8px; color: #9aa0b8;
+  padding: 3px 10px; cursor: pointer; font-size: 12px; }
+.sp-ai-retry:hover { color: #e8eaf0; border-color: #6c8cff; }
 .sp-ai-meta { font-size: 11px; color: #9aa0b8; margin: 6px 0 0; }
-.sp-ai-retry, .sp-ai-cta { background: #1e2547; color: #e8eaf0; border: 1px solid #3d4a73; border-radius: 10px;
-  padding: 6px 12px; cursor: pointer; font-size: 13px; }
-.sp-ai-retry:hover, .sp-ai-cta:hover { background: #2a3463; border-color: #6c8cff; }
 /* Tab naast "Alle" */
 .sp-ai-tab { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; cursor: pointer;
   font: inherit; color: #e8e8f0; padding: 8px 12px; border-radius: 8px; }
