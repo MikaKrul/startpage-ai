@@ -1,7 +1,7 @@
 // Startpage AI Overzicht – content script
 // Wordt uitgevoerd op startpage.com. Taken:
 // 1. Zoekopdracht + resultaten uit de DOM scrapen (gratis context, geen extra API nodig)
-// 2. "AI-overzicht" tab naast "Alle" injecteren + Google-style panel boven webresultaten
+// 2. Vaste "AI-overzicht"-knop rechtsonder + panel boven webresultaten
 // 3. Background service worker om Groq (/ Exa) aan te roepen vragen (geen CORS in content script)
 (() => {
   const PANEL_ID = "sp-ai-overview-panel";
@@ -11,14 +11,24 @@
   const log = (...a) => DEBUG && console.log("[sp-ai]", ...a);
 
   const getQuery = () => {
-    const url = new URL(location.href);
-    for (const k of ["query", "q", "search"]) {
-      const v = url.searchParams.get(k);
-      if (v && v.trim()) return v.trim();
-    }
-    const input =
-      document.querySelector('input[name="q"], input[name="query"], input[type="search"], input[type="text"]');
-    return (input?.value || "").trim();
+    try {
+      const url = new URL(location.href);
+      for (const k of ["query", "q", "search", "text", "s", "keyword", "wd"]) {
+        const v = url.searchParams.get(k);
+        if (v && v.trim()) return v.trim();
+      }
+    } catch { /* geen geldige URL */ }
+    // Startpage heeft meerdere inputs (soms verborgen/leeg); pak de langste
+    // zichtbare waarde zodat we nooit per ongeluk een leeg veld pakken.
+    let best = "";
+    document
+      .querySelectorAll('input[name="query"], input[name="q"], input[type="search"], input[type="text"], input:not([type])')
+      .forEach((el) => {
+        if (el.type === "hidden" || el.disabled) return;
+        const v = (el.value || "").trim();
+        if (v.length > best.length) best = v;
+      });
+    return best;
   };
 
   // ---- 1. Zoekresultaten scrapen ----
@@ -79,30 +89,40 @@
     return out.slice(0, max);
   }
 
-  // ---- 2a. Nette AI-knop rechtsonder in de resultaten ----
-  // Eén vaste pill-knop rechtsonder (zelfde donkere gradient-stijl als het
-  // panel). Geen tab-kloon meer naast "Alle": die oogde lelijk en werd bij
-  // elke client-side re-render van Startpage weggevaagd.
+  // ---- 2a. AI-knop rechtsonder ----
+  // Vaste pill-knop rechtsonder in Startpage-huisstijl (zie styles.css).
   function ensureAiButton(query) {
-    // Oude tab-kloon opruimen als die er nog staat
+    // Oude tab-kloon / hamburger-variant opruimen als die er nog staat
     document.getElementById(TAB_ID)?.remove();
-    if (document.getElementById(FLOATING_ID)) return true;
-    const btn = document.createElement("button");
-    btn.id = FLOATING_ID;
-    btn.type = "button";
-    btn.title = "Toon AI-overzicht";
-    btn.setAttribute("aria-label", "Toon AI-overzicht");
-    btn.innerHTML = `<span class="sp-ai-fab-spark">✦</span><span>AI-overzicht</span>`;
-    btn.addEventListener("click", () => {
-      // Query pas bij klik lezen: URL/input kan intussen zijn gevuld
-      const q = getQuery() || query;
-      if (!q) return;
-      generate(q, false);
-      // Panel staat er na generate() gegarandeerd; kort wachten voor scroll
-      setTimeout(scrollToPanel, 50);
-    });
-    (document.body || document.documentElement).appendChild(btn);
-    log("AI-knop rechtsonder getoond");
+    let btn = document.getElementById(FLOATING_ID);
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = FLOATING_ID;
+      btn.type = "button";
+      btn.title = "Toon AI-overzicht";
+      btn.setAttribute("aria-label", "Toon AI-overzicht");
+      btn.innerHTML = `<span class="sp-ai-fab-spark">✦</span><span>AI-overzicht</span>`;
+      btn.addEventListener("click", () => {
+        // Query pas bij klik lezen: URL/input kan intussen zijn gevuld
+        const q = getQuery() || query;
+        if (!q) {
+          // Geen stille no-op meer: toon het panel met een hint
+          const panel = ensurePanel("");
+          panel.querySelector(".sp-ai-query").textContent = "";
+          panel.querySelector(".sp-ai-body").innerHTML =
+            `<p class="sp-ai-error">Geen zoekopdracht gevonden. Typ eerst iets in het zoekvak van Startpage en klik dan opnieuw op AI-overzicht.</p>`;
+          setTimeout(scrollToPanel, 50);
+          return;
+        }
+        generate(q, false);
+        // Panel staat er na generate() gegarandeerd; kort wachten voor scroll
+        setTimeout(scrollToPanel, 50);
+      });
+      (document.body || document.documentElement).appendChild(btn);
+      log("AI-knop rechtsonder getoond");
+    }
+    btn.classList.remove("sp-ai-hamburger");
+    if (!btn.isConnected) (document.body || document.documentElement).appendChild(btn);
     return true;
   }
 
@@ -132,7 +152,6 @@
       <div class="sp-ai-head">
         <span class="sp-ai-spark">✦</span>
         <span class="sp-ai-title">AI-overzicht</span>
-        <span class="sp-ai-badge">Experimenteel · Groq</span>
         <span class="sp-ai-spacer"></span>
         <button class="sp-ai-toggle" type="button" aria-expanded="true" title="Inklappen">▾</button>
       </div>
@@ -319,8 +338,10 @@
 
   function keepAlive() {
     if (!/startpage\.com$/.test(location.hostname) && !location.hostname.endsWith(".startpage.com")) return;
-    if (!document.getElementById(FLOATING_ID)) boot();
-    else document.getElementById(TAB_ID)?.remove(); // legacy-tab restant opruimen
+    // Altijd herpositioneren: zo verhuist de knop mee zodra het hamburgermenu
+    // (opnieuw) in de DOM staat, en komt hij terug na een re-render.
+    ensureAiButton(getQuery());
+    document.getElementById(TAB_ID)?.remove(); // legacy-tab restant opruimen
   }
 
   // Persistente bewaking: Startpage rendert de tab-balk client-side en kan onze
