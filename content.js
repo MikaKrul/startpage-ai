@@ -6,6 +6,7 @@
 (() => {
   const PANEL_ID = "sp-ai-overview-panel";
   const TAB_ID = "sp-ai-overview-tab";
+  const FLOATING_ID = "sp-ai-floating-btn";
   const DEBUG = false;
   const log = (...a) => DEBUG && console.log("[sp-ai]", ...a);
 
@@ -78,30 +79,49 @@
     return out.slice(0, max);
   }
 
-  // ---- 2a. Tab naast "Alle" injecteren ----
-  function injectTab(onClick) {
-    if (document.getElementById(TAB_ID)) return;
-    // Zoek de tab-rij: bevat "Alle" + "Afbeeldingen"
-    const candidates = [...document.querySelectorAll("nav a, nav button, div[role='tablist'] *, ul li a, ul li button")];
-    const alle = candidates.find((el) => /^\s*Alle\s*$/i.test(el.textContent || ""));
-    if (!alle) {
-      log("tab-rij niet gevonden");
-      return;
-    }
-    const tab = document.createElement("button");
-    tab.id = TAB_ID;
-    tab.type = "button";
-    tab.className = "sp-ai-tab";
-    tab.innerHTML = `<span class="sp-ai-spark">✦</span> AI-overzicht`;
-    tab.title = "Toon AI-overzicht";
-    tab.addEventListener("click", onClick);
-    // Zelfde look als Startpage-tabs: kopieer classes van "Alle"-tab
-    tab.setAttribute("role", "tab");
-    alle.insertAdjacentElement("afterend", tab);
-    log("tab geïnjecteerd");
+  // ---- 2a. Nette AI-knop rechtsonder in de resultaten ----
+  // Eén vaste pill-knop rechtsonder (zelfde donkere gradient-stijl als het
+  // panel). Geen tab-kloon meer naast "Alle": die oogde lelijk en werd bij
+  // elke client-side re-render van Startpage weggevaagd.
+  function ensureAiButton(query) {
+    // Oude tab-kloon opruimen als die er nog staat
+    document.getElementById(TAB_ID)?.remove();
+    if (document.getElementById(FLOATING_ID)) return true;
+    const btn = document.createElement("button");
+    btn.id = FLOATING_ID;
+    btn.type = "button";
+    btn.title = "Toon AI-overzicht";
+    btn.setAttribute("aria-label", "Toon AI-overzicht");
+    btn.innerHTML = `<span class="sp-ai-fab-spark">✦</span><span>AI-overzicht</span>`;
+    btn.addEventListener("click", () => {
+      // Query pas bij klik lezen: URL/input kan intussen zijn gevuld
+      const q = getQuery() || query;
+      if (!q) return;
+      generate(q, false);
+      // Panel staat er na generate() gegarandeerd; kort wachten voor scroll
+      setTimeout(scrollToPanel, 50);
+    });
+    (document.body || document.documentElement).appendChild(btn);
+    log("AI-knop rechtsonder getoond");
+    return true;
   }
 
-  // ---- 2b. Panel boven webresultaten (Google-style) ----
+  // ---- 2b. Panel direct onder "Webresultaten" (Google-style) ----
+  // Doelanker (door gebruiker aangeleverd):
+  // <span class="w-gl-attribution css-3hwbs2">Webresultaten</span>
+  // Het panel komt direct HIERRONDER, nergens anders.
+  function findWebresultatenLabel() {
+    const scoped = document.querySelectorAll("span.w-gl-attribution");
+    for (const s of scoped) {
+      if (/^\s*Webresultaten\s*$/i.test(s.textContent || "")) return s;
+    }
+    // Fallback: willekeurige node met exact die tekst (oude markup)
+    return (
+      [...document.querySelectorAll("div, p, h2, span")].find((el) =>
+        /^\s*Webresultaten\s*$/i.test(el.textContent || "")
+      ) || null
+    );
+  }
   function ensurePanel(query) {
     let panel = document.getElementById(PANEL_ID);
     if (panel) return panel;
@@ -132,15 +152,56 @@
     });
     panel.querySelector(".sp-ai-retry").addEventListener("click", () => generate(query, true));
 
-    // Anker: label "Webresultaten" of eerste resultaat-kaart
-    const anchor =
-      [...document.querySelectorAll("div, p, h2, span")].find((el) =>
-        /^\s*Webresultaten\s*$/i.test(el.textContent || "")
-      ) ||
-      document.querySelector(".w-gl__result, div.result, .web-result, #main, main");
-    if (anchor) {
-      (anchor.closest("main") || anchor.parentElement)?.insertBefore?.(panel, anchor);
-      if (!panel.isConnected) anchor.insertAdjacentElement("beforebegin", panel);
+    // Plaatsing: BOVENAAN, direct onder "Webresultaten" en boven het 1e resultaat.
+    // Strategie: zet het panel vlak vóór de eerste ZICHTBARE resultaat-kaart. Die kaart
+    // staat onder de "Webresultaten"-regel, dus het panel belandt er automatisch tussen.
+    // Enorme containers (#main/main) nooit als direct anker gebruiken (dat duwt het naar onder).
+    // Verborgen kaarten (0x0, bv. ingeklapte wiki/kennis-kaart) overslaan — daarachter
+    // zou het panel onzichtbaar worden.
+    const RESULT_SEL = ".w-gl__result, div.result, .web-result, section[class*='result']";
+    const firstVisibleCard = () => {
+      const cards = [...document.querySelectorAll(RESULT_SEL)];
+      for (const c of cards) {
+        try {
+          const b = c.getBoundingClientRect();
+          if (b.width > 40 && b.height > 40) return c;
+        } catch { /* volgende */ }
+      }
+      return null;
+    };
+    const labelEl = findWebresultatenLabel();
+    const firstCard = firstVisibleCard();
+    if (firstCard) {
+      try {
+        firstCard.insertAdjacentElement("beforebegin", panel);
+        if (panel.isConnected) return panel;
+      } catch {
+        // val door naar label-fallback
+      }
+    }
+    if (labelEl) {
+      try {
+        // Direct na de span zelf = garandeert "hieronder", zonder groot wrapper-div
+        // dat het panel naar onderaan de pagina duwt.
+        labelEl.insertAdjacentElement("afterend", panel);
+        if (panel.isConnected) return panel;
+        const block = labelEl.closest("div") || labelEl.parentElement;
+        if (block && block !== document.body) {
+          block.insertAdjacentElement("afterend", panel);
+          if (panel.isConnected) return panel;
+        }
+      } catch {
+        // val door naar laatste fallback
+      }
+    }
+    // Laatste fallback: bovenaan de main-container, nooit onderaan
+    const container = document.querySelector("#main, main");
+    if (container) {
+      try {
+        container.prepend(panel);
+      } catch {
+        document.body.prepend(panel);
+      }
     } else {
       document.body.prepend(panel);
     }
@@ -198,6 +259,8 @@
     const qEl = panel.querySelector(".sp-ai-query");
     qEl.textContent = `“${query}”`;
     if (!force && panel.dataset.q === query && panel.dataset.done === "1") return;
+    if (!force && panel.dataset.busy === "1") return; // al bezig → geen dubbele aanroep
+    panel.dataset.busy = "1";
     panel.dataset.q = query;
 
     const results = scrapeResults(8);
@@ -217,6 +280,7 @@
         url: location.href,
       });
       if (!resp?.ok) {
+        panel.dataset.busy = "";
         if (resp?.code === "NO_GROQ_KEY") {
           body.innerHTML = `<p class="sp-ai-error">Voeg eerst je <strong>gratis Groq API-key</strong> toe via de extensie-popup (icoon in de werkbalk → <em>Startpage AI Overzicht</em>). Haal er een op via <code>console.groq.com/keys</code>.</p>`;
         } else {
@@ -228,7 +292,9 @@
         (resp.usedExa ? `<p class="sp-ai-meta">Verrijkt met Exa-zoekresultaten.</p>` : `<p class="sp-ai-meta">Gebaseerd op Startpage-resultaten op deze pagina.</p>`);
       if (resp.sources?.length) renderSources(resp.sources);
       panel.dataset.done = "1";
+      panel.dataset.busy = "";
     } catch (e) {
+      panel.dataset.busy = "";
       body.innerHTML = `<p class="sp-ai-error">Genereren mislukt: ${String(e?.message || e).slice(0, 300)}</p>`;
     }
   }
@@ -243,33 +309,65 @@
     }
   }
 
-  async function boot() {
+  function boot() {
     if (!/startpage\.com$/.test(location.hostname) && !location.hostname.endsWith(".startpage.com")) return;
-    const query = getQuery();
-    if (!query) return;
-    injectTab(scrollToPanel);
-    ensurePanel(query);
-    const { autoGenerate = true } = await chrome.storage.local.get("autoGenerate").catch(() => ({}));
-    if (autoGenerate) {
-      // Wacht kort tot resultaten in DOM staan
-      setTimeout(() => generate(query), 900);
-    } else {
-      const body = document.querySelector(`#${PANEL_ID} .sp-ai-body`);
-      if (body) body.innerHTML = `<button class="sp-ai-cta" type="button">✦ Genereer AI-overzicht voor “${query.replace(/</g, "&lt;")}”</button>`;
-      document.querySelector(`#${PANEL_ID} .sp-ai-cta`)?.addEventListener("click", () => generate(query, true));
-    }
+    // Click-to-show: bij laden ALLEEN de AI-knop injecteren, nooit het panel,
+    // nooit automatisch genereren. Panel + generatie pas na klik op de AI-knop.
+    // De knop staat altijd rechtsonder, ook zonder query.
+    ensureAiButton(getQuery());
   }
 
-  // SPA-navigatie binnen Startpage opvangen
+  function keepAlive() {
+    if (!/startpage\.com$/.test(location.hostname) && !location.hostname.endsWith(".startpage.com")) return;
+    if (!document.getElementById(FLOATING_ID)) boot();
+    else document.getElementById(TAB_ID)?.remove(); // legacy-tab restant opruimen
+  }
+
+  // Persistente bewaking: Startpage rendert de tab-balk client-side en kan onze
+  // knop bij elke re-render weggooien. Deze observer leeft zolang de pagina leeft.
+  let keepAliveScheduled = false;
+  const keeper = new MutationObserver(() => {
+    if (keepAliveScheduled) return;
+    keepAliveScheduled = true;
+    // Micro-debounce: één check per DOM-burst, geen loop (keepAlive muteert de
+    // DOM alleen als de knop echt weg is).
+    queueMicrotask(() => {
+      keepAliveScheduled = false;
+      keepAlive();
+    });
+  });
+  keeper.observe(document.documentElement, { childList: true, subtree: true });
+
+  // SPA-navigatie binnen Startpage opvangen (href-poll + history-hooks)
+  function handleNav() {
+    document.getElementById(PANEL_ID)?.remove();
+    document.getElementById(TAB_ID)?.remove();
+    document.getElementById(FLOATING_ID)?.remove();
+    boot();
+  }
   let lastHref = location.href;
   setInterval(() => {
     if (location.href !== lastHref) {
       lastHref = location.href;
-      document.getElementById(PANEL_ID)?.remove();
-      document.getElementById(TAB_ID)?.remove();
-      boot();
+      handleNav();
+    } else {
+      // Extra vangnet (max 1x per 2s): knop weg maar URL gelijk → herinjecteren
+      keepAlive();
     }
-  }, 1000);
+  }, 2000);
+  const _pushState = history.pushState.bind(history);
+  history.pushState = (...args) => {
+    const r = _pushState(...args);
+    queueMicrotask(handleNav);
+    return r;
+  };
+  const _replaceState = history.replaceState.bind(history);
+  history.replaceState = (...args) => {
+    const r = _replaceState(...args);
+    queueMicrotask(handleNav);
+    return r;
+  };
+  window.addEventListener("popstate", handleNav);
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

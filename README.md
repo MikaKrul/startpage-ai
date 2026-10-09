@@ -2,9 +2,10 @@
 
 Chrome-extensie (Manifest V3) die een **Google-style AI-overzicht** injecteert in Startpage-zoekresultaten:
 
-- Nieuwe tab **✦ AI-overzicht** naast **Alle** (zoals in je screenshot) → scrollt naar het panel.
+- Vaste knop **✦ AI-overzicht** rechtsonder in de resultaten → scrollt naar het panel.
 - Panel **bovenaan de webresultaten**, donker Startpage-thema, met bronnen-chips `[1][2]`, inklapbaar + Opnieuw-knop.
-- Antwoord via **gratis Groq API** (OpenAI-compatible, bv. `llama-3.3-70b-versatile`).
+- Antwoord via **gratis Groq API** (OpenAI-compatible, `openai/gpt-oss-120b`).
+  > Groq schakelde `llama-3.3-70b-versatile` / `llama-3.1-8b-instant` uit op 16-08-2026; de extensie gebruikt `openai/gpt-oss-120b` (snel alternatief: `openai/gpt-oss-20b`) en migreert oude opgeslagen modelkeuzes automatisch.
 
 ## Hoe het antwoord tot stand komt
 

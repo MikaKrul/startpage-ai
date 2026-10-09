@@ -55,3 +55,22 @@
   font: inherit; color: #e8e8f0; padding: 8px 12px; border-radius: 8px; }
 .sp-ai-tab:hover { background: #ffffff14; }
 .sp-ai-tab .sp-ai-spark { font-size: 14px; }
+/* Vaste AI-knop rechtsonder in de resultaten */
+#sp-ai-floating-btn {
+  position: fixed; right: 22px; bottom: 22px; z-index: 2147483647;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 18px; border-radius: 999px;
+  border: 1px solid transparent;
+  background-image: linear-gradient(#232338, #232338),
+    linear-gradient(135deg, #7b5cff, #00d4b8);
+  background-origin: border-box; background-clip: padding-box, border-box;
+  color: #e8e8f0; font: 600 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#sp-ai-floating-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(123, 92, 255, 0.35); }
+#sp-ai-floating-btn:active { transform: translateY(0) scale(0.97); }
+#sp-ai-floating-btn .sp-ai-fab-spark {
+  background: linear-gradient(135deg, #7b5cff, #00d4b8);
+  -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 16px;
+}

@@ -2,7 +2,20 @@
 // Aanroepen naar Groq + Exa gebeuren hier (geen CORS-problemen, key blijft uit de pagina).
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const EXA_URL = "https://api.exa.ai/search";
-const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+// Groq schakelde llama-3.3-70b-versatile / llama-3.1-8b-instant uit op 16-08-2026
+// (gratis/dev-tier). Officiële vervangers: openai/gpt-oss-120b en openai/gpt-oss-20b.
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
+// Migratie voor opgeslagen voorkeuren met oude model-ID's (nooit meer naar Groq sturen)
+const MODEL_ALIASES = {
+  "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
+  "llama-3.1-8b-instant": "openai/gpt-oss-20b",
+  "mixtral-8x7b-32768": "openai/gpt-oss-120b",
+  "gemma2-9b-it": "openai/gpt-oss-20b",
+  "qwen/qwen3-32b": "openai/gpt-oss-120b",
+};
+function resolveModel(m) {
+  return MODEL_ALIASES[m] || m || DEFAULT_MODEL;
+}
 
 function numberedContext(results) {
   return results
@@ -46,9 +59,9 @@ Regels:
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: model || DEFAULT_MODEL,
+      model: resolveModel(model),
       temperature: 0.3,
-      max_tokens: 700,
+      max_tokens: 1024, // gpt-oss redeneert eerst; te krap budget → leeg antwoord
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
@@ -65,7 +78,62 @@ Regels:
   return answer;
 }
 
+async function testGroq(apiKey, model) {
+  if (!apiKey) throw new Error("Vul eerst een Groq-key in");
+  const res = await fetch(GROQ_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: resolveModel(model),
+      temperature: 0,
+      max_tokens: 50,
+      messages: [{ role: "user", content: "ping" }],
+    }),
+  });
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    throw new Error(`Groq ${res.status}: ${t.slice(0, 200)}`);
+  }
+  return true;
+}
+
+async function testExa(apiKey) {
+  if (!apiKey) throw new Error("Vul eerst een Exa-key in");
+  const res = await fetch(EXA_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": apiKey },
+    body: JSON.stringify({ query: "test", numResults: 1 }),
+  });
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    throw new Error(`Exa ${res.status}: ${t.slice(0, 200)}`);
+  }
+  return true;
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === "TEST_GROQ_KEY") {
+    (async () => {
+      try {
+        await testGroq(msg.apiKey, msg.model);
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({ ok: false, error: String(e?.message || e) });
+      }
+    })();
+    return true;
+  }
+  if (msg?.type === "TEST_EXA_KEY") {
+    (async () => {
+      try {
+        await testExa(msg.apiKey);
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({ ok: false, error: String(e?.message || e) });
+      }
+    })();
+    return true;
+  }
   if (msg?.type !== "GENERATE_AI_OVERVIEW") return false;
   (async () => {
     const store = await chrome.storage.local.get(["groqApiKey", "exaApiKey", "groqModel"]);

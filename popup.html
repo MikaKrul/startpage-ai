@@ -11,6 +11,12 @@
   .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
   button.save { width: 100%; margin-top: 12px; padding: 9px; border: 0; border-radius: 10px; background: #5b5bd6; color: #fff; font-weight: 700; cursor: pointer; }
   button.save:hover { background: #4a4ac4; }
+  button.test { padding: 6px 10px; border: 1px solid #c9c9d6; border-radius: 8px; background: #f0f0f7; cursor: pointer; font-size: 12px; }
+  button.test:hover { border-color: #5b5bd6; }
+  button.test:disabled { opacity: 0.6; cursor: wait; }
+  .test-status { font-size: 12px; }
+  .test-status.ok { color: #2a7a2a; }
+  .test-status.err { color: #b3261e; }
   #status { margin-top: 8px; font-size: 12px; min-height: 18px; color: #2a7a2a; }
   a { color: #5b5bd6; }
 </style>
@@ -19,21 +25,19 @@
   <h1>✦ Startpage AI Overzicht</h1>
   <label for="groq">Groq API-key (gratis, vereist)</label>
   <input id="groq" type="password" placeholder="gsk_…" autocomplete="off" />
+  <div class="row"><button class="test" id="testGroq" type="button">Test Groq-key</button><span class="test-status" id="groqStatus"></span></div>
   <p class="hint">Gratis key via <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a> → Create API Key. Key blijft lokaal in je browser.</p>
 
   <label for="model">Model</label>
   <select id="model">
-    <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (aanbevolen)</option>
-    <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (snel)</option>
-    <option value="gemma2-9b-it">gemma2-9b-it</option>
-    <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
+    <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (aanbevolen)</option>
+    <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (snel)</option>
   </select>
 
   <label for="exa">Exa API-key (optioneel)</label>
   <input id="exa" type="password" placeholder="Extra zoekverrijking" autocomplete="off" />
+  <div class="row"><button class="test" id="testExa" type="button">Test Exa-key</button><span class="test-status" id="exaStatus"></span></div>
   <p class="hint">Zonder Exa gebruikt de extensie alleen de Startpage-resultaten op de pagina. Met Exa worden ze verrijkt.</p>
-
-  <div class="row"><input id="auto" type="checkbox" style="width:auto" /> <label for="auto" style="margin:0;font-weight:400">Automatisch genereren</label></div>
 
   <button class="save" id="save">Opslaan</button>
   <div id="status"></div>
