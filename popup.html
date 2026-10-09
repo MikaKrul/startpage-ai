@@ -4,25 +4,31 @@
 <meta charset="utf-8" />
 <style>
   body { width: 300px; margin: 0; padding: 14px; font: 13px/1.5 system-ui, sans-serif; color: #1a1a2e; }
-  h1 { font-size: 14px; margin: 0 0 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .brand svg { flex-shrink: 0; }
+  .brand h1 { font-size: 14px; margin: 0; }
+  .brand small { display: block; font-size: 11px; font-weight: 400; color: #666; }
   label { display: block; font-weight: 600; margin: 10px 0 4px; }
   input, select { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #c9c9d6; border-radius: 8px; }
   .hint { color: #555; font-size: 12px; margin: 4px 0 0; }
   .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-  button.save { width: 100%; margin-top: 12px; padding: 9px; border: 0; border-radius: 10px; background: #5b5bd6; color: #fff; font-weight: 700; cursor: pointer; }
-  button.save:hover { background: #4a4ac4; }
+  button.save { width: 100%; margin-top: 12px; padding: 9px; border: 0; border-radius: 10px; background: #4658c7; color: #fff; font-weight: 700; cursor: pointer; }
+  button.save:hover { background: #5568d8; }
   button.test { padding: 6px 10px; border: 1px solid #c9c9d6; border-radius: 8px; background: #f0f0f7; cursor: pointer; font-size: 12px; }
-  button.test:hover { border-color: #5b5bd6; }
+  button.test:hover { border-color: #4658c7; }
   button.test:disabled { opacity: 0.6; cursor: wait; }
   .test-status { font-size: 12px; }
   .test-status.ok { color: #2a7a2a; }
   .test-status.err { color: #b3261e; }
   #status { margin-top: 8px; font-size: 12px; min-height: 18px; color: #2a7a2a; }
-  a { color: #5b5bd6; }
+  a { color: #4658c7; }
 </style>
 </head>
 <body>
-  <h1>✦ Startpage AI Overzicht</h1>
+  <div class="brand">
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141a3d"/><path d="M16 6l2.3 7.7L26 16l-7.7 2.3L16 26l-2.3-7.7L6 16l7.7-2.3z" fill="#8ab4ff"/></svg>
+    <h1>Startpage AI Overzicht<small>Zoeken met AI-samenvatting</small></h1>
+  </div>
   <label for="groq">Groq API-key (gratis, vereist)</label>
   <input id="groq" type="password" placeholder="gsk_…" autocomplete="off" />
   <div class="row"><button class="test" id="testGroq" type="button">Test Groq-key</button><span class="test-status" id="groqStatus"></span></div>

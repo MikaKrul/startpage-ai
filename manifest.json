@@ -2,7 +2,14 @@
   "manifest_version": 3,
   "name": "Startpage AI Overzicht",
   "version": "1.0.0",
-  "description": "Injecteert een Google-style AI-overzicht (via gratis Groq API) in Startpage zoekresultaten. Gebruikt Startpage-resultaten als context, optioneel verrijkt met Exa.",
+  "description": "Toont een AI-overzicht in Startpage-huisstijl boven de zoekresultaten (via gratis Groq API). Gebruikt Startpage-resultaten als context, optioneel verrijkt met Exa.",
+  "author": "Mika Krul",
+  "homepage_url": "https://github.com/MikaKrul/startpage-ai",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": ["storage"],
   "host_permissions": [
     "https://*.startpage.com/*",
@@ -22,6 +29,11 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Startpage AI Overzicht"
+    "default_title": "Startpage AI Overzicht",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   }
 }
