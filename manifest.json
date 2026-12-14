@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Startpage AI Overzicht",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "Toont een AI-overzicht in Startpage-huisstijl boven de zoekresultaten (via gratis Groq API). Gebruikt Startpage-resultaten als context, optioneel verrijkt met Exa.",
   "author": "Mika Krul",
   "homepage_url": "https://github.com/MikaKrul/startpage-ai",
