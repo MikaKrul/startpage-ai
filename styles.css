@@ -1,5 +1,5 @@
-/* Startpage AI Overzicht – styling naar mockup: donker, vlak, dunne rand,
-   kleine radius, rustige chips. Variabelen staan op het panel/de knop zelf,
+/* Startpage AI Overzicht – styling naar mockup/Startpage-box: donker, vlak,
+   dunne rand, rustige chips. Variabelen staan op het panel/de knop zelf,
    zodat niets naar de hostpagina (Startpage) lekt. */
 #sp-ai-overview-panel,
 #sp-ai-floating-btn {
@@ -19,18 +19,20 @@
 }
 
 #sp-ai-overview-panel {
-  margin: 13px 0 27px;
+  position: relative;
+  margin: 13px 0 34px;
   border: 1px solid var(--sp-border);
-  border-radius: 5px;
+  border-radius: 8px;
   background: var(--sp-bg);
   color: var(--sp-text);
   font: 13px/1.55 Arial, Helvetica, sans-serif;
 }
 #sp-ai-overview-panel.sp-ai-collapsed .sp-ai-collapsible,
-#sp-ai-overview-panel.sp-ai-collapsed .sp-ai-meta { display: none; }
+#sp-ai-overview-panel.sp-ai-collapsed .sp-ai-meta,
+#sp-ai-overview-panel.sp-ai-collapsed .sp-ai-sources-btn { display: none; }
 
 .sp-ai-head {
-  padding: 13px 15px 10px;
+  padding: 16px 20px 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -72,7 +74,7 @@
   outline-offset: 2px;
 }
 
-.sp-ai-collapsible { padding: 0 15px 15px; }
+.sp-ai-collapsible { padding: 0 20px 18px; }
 .sp-ai-query { color: var(--sp-muted); font-size: 12px; margin-bottom: 10px; }
 .sp-ai-query:empty { display: none; }
 
@@ -158,27 +160,34 @@
 
 .sp-ai-meta {
   border-top: 1px solid var(--sp-border);
-  padding: 9px 15px;
+  /* Extra onderpadding: de Bekijk bronnen-pil ligt over de onderste rand. */
+  padding: 10px 20px 28px;
   color: var(--sp-muted);
   font-size: 11px;
 }
 .sp-ai-meta:empty { display: none; }
 
-/* "Bekijk bronnen"-pil onder het antwoord; klapt alleen de bronnen in/uit. */
+/* "Bekijk bronnen"-pil zoals bij Startpage's eigen box: gecentreerd over de
+   onderste rand van het paneel (bg maskeert de rand onder de pil). */
 .sp-ai-sources-btn {
-  display: block;
-  margin: 14px auto 0;
-  padding: 7px 18px;
-  border: 1px solid #59647c;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  z-index: 1;
+  padding: 10px 22px;
+  border: 1px solid #66718b;
   border-radius: 999px;
-  background: transparent;
+  background: var(--sp-bg);
   color: var(--sp-text);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.sp-ai-sources-btn:hover { background: #252a37; border-color: #66718b; }
+.sp-ai-sources-btn:hover { background: #252a37; border-color: #8b94a5; }
 .sp-ai-sources-btn[hidden] { display: none; }
 .sp-ai-sources-btn:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 2px; }
 
