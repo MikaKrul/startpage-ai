@@ -28,7 +28,6 @@
   font: 13px/1.55 Arial, Helvetica, sans-serif;
 }
 #sp-ai-overview-panel.sp-ai-collapsed .sp-ai-collapsible,
-#sp-ai-overview-panel.sp-ai-collapsed .sp-ai-meta,
 #sp-ai-overview-panel.sp-ai-collapsed .sp-ai-sources-btn { display: none; }
 
 .sp-ai-head {
@@ -74,7 +73,7 @@
   outline-offset: 2px;
 }
 
-.sp-ai-collapsible { padding: 0 20px 18px; }
+.sp-ai-collapsible { padding: 0 20px 28px; }
 .sp-ai-query { color: var(--sp-muted); font-size: 12px; margin-bottom: 10px; }
 .sp-ai-query:empty { display: none; }
 
@@ -157,15 +156,6 @@
 .sp-ai-n { color: #b6c1ed; font-weight: 600; }
 .sp-ai-chip-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .sp-ai-chip-h { color: var(--sp-muted); }
-
-.sp-ai-meta {
-  border-top: 1px solid var(--sp-border);
-  /* Extra onderpadding: de Bekijk bronnen-pil ligt over de onderste rand. */
-  padding: 10px 20px 28px;
-  color: var(--sp-muted);
-  font-size: 11px;
-}
-.sp-ai-meta:empty { display: none; }
 
 /* "Bekijk bronnen"-pil zoals bij Startpage's eigen box: gecentreerd over de
    onderste rand van het paneel (bg maskeert de rand onder de pil). */

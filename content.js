@@ -114,7 +114,6 @@
           // Geen stille no-op meer: toon het panel met een hint
           const panel = ensurePanel("");
           setPanelOpen(panel, true);
-          panel.querySelector(".sp-ai-meta").textContent = "";
           panel.querySelector(".sp-ai-query").textContent = "";
           panel.querySelector(".sp-ai-body").innerHTML =
             `<p class="sp-ai-error">Geen zoekopdracht gevonden. Typ eerst iets in het zoekvak van Startpage en klik dan opnieuw op AI-overzicht.</p>`;
@@ -190,8 +189,7 @@
         <div class="sp-ai-body"><div class="sp-ai-skeleton"><span></span><span></span><span></span></div><p class="sp-ai-status">Antwoord genereren…</p></div>
         <div class="sp-ai-sources"></div>
         <button class="sp-ai-sources-btn" type="button" aria-expanded="false" hidden>Bekijk bronnen +</button>
-      </div>
-      <div class="sp-ai-meta"></div>`;
+      </div>`;
 
     panel.querySelector(".sp-ai-toggle").addEventListener("click", () => {
       setPanelOpen(panel, panel.classList.contains("sp-ai-collapsed"));
@@ -381,7 +379,6 @@
     qEl.textContent = `“${query}”`;
     if (!force && panel.dataset.q === query && panel.dataset.done === "1") return;
     if (!force && panel.dataset.busy === "1") return; // al bezig → geen dubbele aanroep
-    panel.querySelector(".sp-ai-meta").textContent = "";
     panel.classList.remove("sp-ai-sources-open");
     const sourcesBtn = panel.querySelector(".sp-ai-sources-btn");
     sourcesBtn.hidden = true;
@@ -418,9 +415,6 @@
       const effectiveSources = resp.sources?.length ? resp.sources : fresh;
       body.innerHTML = `<div class="sp-ai-answer">${mdToHtml(resp.answer, effectiveSources)}</div>`;
       panel.querySelector(".sp-ai-sources-btn").hidden = !effectiveSources.length;
-      panel.querySelector(".sp-ai-meta").textContent = resp.usedExa
-        ? "Verrijkt met Exa-zoekresultaten."
-        : "Gebaseerd op Startpage-resultaten op deze pagina.";
       if (resp.sources?.length) renderSources(resp.sources);
       panel.dataset.done = "1";
       panel.dataset.busy = "";
