@@ -45,14 +45,15 @@ async function searchExa(apiKey, query) {
 }
 
 async function askGroq(apiKey, model, query, sources) {
-  const system = `Je bent een Nederlandse AI-zoekassistent die een kort "AI-overzicht" schrijft zoals Google dat bovenaan zoekresultaten toont.
+  const system = `Je bent een Nederlandse AI-zoekassistent die bovenaan zoekresultaten kort antwoord geeft op de vraag. Maximaal ~100 woorden.
 Regels:
-- Antwoord in het Nederlands (tenzij de vraag duidelijk een andere taal vereist).
+- Antwoord in het Nederlands (tenzij de vraag duidelijk een andere taal vereist), in korte, gewone zinnen.
+- Begin direct met het kernantwoord in 1-2 korte zinnen, zodat de gebruiker het antwoord al na de eerste zin kent. Geen inleiding, geen herhaling van de vraag. Zet het belangrijkste gegeven (naam, getal, datum, prijs) in de eerste zin en vet het kernantwoord (markdown: **...**).
+- Voeg alleen toe wat echt helpt: maximaal 3 bullets met aanvullende feiten, elk maximaal ~15 woorden. Herhaal niets uit de openingszinnen.
 - Baseer je UITSLUITEND op de meegegeven zoekresultaten hieronder. Verzin geen feiten.
-- Formaat: start met 2-4 zinnen direct antwoord, daarna max 5 bullets met details. Max ~180 woorden.
 - Citeer ELKE feitelijke claim met een bronnummer zoals [1], [2] dat verwijst naar de genummerde bronnenlijst.
 - Als de bronnen het antwoord niet bevatten, zeg dat eerlijk in één zin.
-- Geen markdown-tabellen, geen lange inleiding.`;
+- Geen markdown-tabellen.`;
   const user = `Zoekvraag: ${query}\n\nBronnen (genummerd):\n${numberedContext(sources)}`;
 
   const res = await fetch(GROQ_URL, {

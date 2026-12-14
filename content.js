@@ -11,6 +11,9 @@
   const log = (...a) => DEBUG && console.log("[sp-ai]", ...a);
   // Sterretje zoals in de mockup (SVG i.p.v. een tekenletter).
   const SPARK_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z" fill="currentColor"/></svg>`;
+  // Actie-iconen in de paneelkop: zelfde lijnstijl (stroke, ronde uiteinden).
+  const REFRESH_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`;
+  const CHEVRON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>`;
 
   const getQuery = () => {
     try {
@@ -101,7 +104,7 @@
       btn = document.createElement("button");
       btn.id = FLOATING_ID;
       btn.type = "button";
-      btn.title = "Toon AI-overzicht";
+      btn.title = "Toon AI-overzicht (toets A)";
       btn.setAttribute("aria-label", "Toon AI-overzicht");
       btn.innerHTML = `<span class="sp-ai-fab-spark">${SPARK_SVG}</span><span>AI-overzicht</span>`;
       btn.addEventListener("click", () => {
@@ -129,6 +132,18 @@
     return true;
   }
 
+  // Sneltoets: toets A opent het AI-overzicht (zelfde actie als de knop hierboven).
+  // Nooit als de gebruiker ergens aan het typen is (zoekvak!) of een
+  // modifiertoets vasthoudt — Ctrl/Cmd/Alt-combinaties blijven van de browser.
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.key || "").toLowerCase() !== "a") return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""))) return;
+    if (!/startpage\.com$/.test(location.hostname) && !location.hostname.endsWith(".startpage.com")) return;
+    document.getElementById(FLOATING_ID)?.click();
+  });
+
   // ---- 2b. Panel direct onder "Webresultaten" (Google-style) ----
   // Doelanker (door gebruiker aangeleverd):
   // <span class="w-gl-attribution css-3hwbs2">Webresultaten</span>
@@ -145,14 +160,14 @@
       ) || null
     );
   }
-  // In-/uitgeklapt via één class op het panel (zie styles.css); het chevron-
-  // teken volgt de mockup: ⌃ = open, ⌄ = ingeklapt.
+  // In-/uitgeklapt via één class op het panel (zie styles.css); de chevron
+  // draait daar via CSS 180° als het panel ingeklapt is.
   function setPanelOpen(panel, open) {
     panel.classList.toggle("sp-ai-collapsed", !open);
     const btn = panel.querySelector(".sp-ai-toggle");
     if (!btn) return;
-    btn.textContent = open ? "⌃" : "⌄";
     btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", open ? "AI-overzicht inklappen" : "AI-overzicht uitklappen");
     btn.title = open ? "Inklappen" : "Uitklappen";
   }
 
@@ -166,14 +181,15 @@
       <div class="sp-ai-head">
         <div class="sp-ai-title"><span class="sp-ai-spark">${SPARK_SVG}</span>AI-overzicht</div>
         <div class="sp-ai-actions">
-          <button class="sp-ai-retry" type="button" title="Opnieuw genereren">↻ Opnieuw</button>
-          <button class="sp-ai-toggle" type="button" aria-expanded="true" title="Inklappen">⌃</button>
+          <button class="sp-ai-retry" type="button" title="Opnieuw genereren">${REFRESH_SVG}Opnieuw</button>
+          <button class="sp-ai-toggle" type="button" aria-expanded="true" aria-label="AI-overzicht inklappen" title="Inklappen">${CHEVRON_SVG}</button>
         </div>
       </div>
       <div class="sp-ai-collapsible">
         <div class="sp-ai-query"></div>
         <div class="sp-ai-body"><div class="sp-ai-skeleton"><span></span><span></span><span></span></div><p class="sp-ai-status">Antwoord genereren…</p></div>
         <div class="sp-ai-sources"></div>
+        <button class="sp-ai-sources-btn" type="button" aria-expanded="false" hidden>Bekijk bronnen +</button>
       </div>
       <div class="sp-ai-meta"></div>`;
 
@@ -181,6 +197,11 @@
       setPanelOpen(panel, panel.classList.contains("sp-ai-collapsed"));
     });
     panel.querySelector(".sp-ai-retry").addEventListener("click", () => generate(query, true));
+    panel.querySelector(".sp-ai-sources-btn").addEventListener("click", (e) => {
+      const open = panel.classList.toggle("sp-ai-sources-open");
+      e.currentTarget.setAttribute("aria-expanded", String(open));
+      e.currentTarget.textContent = open ? "Verberg bronnen −" : "Bekijk bronnen +";
+    });
 
     // Plaatsing: BOVENAAN, direct onder "Webresultaten" en boven het 1e resultaat.
     // Strategie: zet het panel vlak vóór de eerste ZICHTBARE resultaat-kaart. Die kaart
@@ -361,6 +382,11 @@
     if (!force && panel.dataset.q === query && panel.dataset.done === "1") return;
     if (!force && panel.dataset.busy === "1") return; // al bezig → geen dubbele aanroep
     panel.querySelector(".sp-ai-meta").textContent = "";
+    panel.classList.remove("sp-ai-sources-open");
+    const sourcesBtn = panel.querySelector(".sp-ai-sources-btn");
+    sourcesBtn.hidden = true;
+    sourcesBtn.setAttribute("aria-expanded", "false");
+    sourcesBtn.textContent = "Bekijk bronnen +";
     panel.dataset.busy = "1";
     panel.dataset.q = query;
 
@@ -391,6 +417,7 @@
       }
       const effectiveSources = resp.sources?.length ? resp.sources : fresh;
       body.innerHTML = `<div class="sp-ai-answer">${mdToHtml(resp.answer, effectiveSources)}</div>`;
+      panel.querySelector(".sp-ai-sources-btn").hidden = !effectiveSources.length;
       panel.querySelector(".sp-ai-meta").textContent = resp.usedExa
         ? "Verrijkt met Exa-zoekresultaten."
         : "Gebaseerd op Startpage-resultaten op deze pagina.";
@@ -406,7 +433,7 @@
   function boot() {
     if (!/startpage\.com$/.test(location.hostname) && !location.hostname.endsWith(".startpage.com")) return;
     // Click-to-show: bij laden ALLEEN de AI-knop injecteren, nooit het panel,
-    // nooit automatisch genereren. Panel + generatie pas na klik op de AI-knop.
+    // nooit automatisch genereren. Panel + generatie pas na klik op de AI-knop of toets A.
     // De knop staat altijd rechtsonder, ook zonder query.
     ensureAiButton(getQuery());
   }
