@@ -354,6 +354,8 @@
     esc = esc.replace(/^\s*[-•] (.*)$/gm, "<li>$1</li>");
     esc = esc.replace(/((?:<li>.*<\/li>\n?)+)/g, "<ul>$1</ul>");
     esc = esc.replace(/^\s*\d+[.)] (.*)$/gm, "<li>$1</li>");
+    // Spatie tussen citaat en leesteken weghalen ("Amazon [1] ." → "Amazon [1].")
+    esc = esc.replace(/(\[\d{1,2}\])\s+([.,;:!?])/g, "$1$2");
     // citaties [1] → klikbare link (fallback: alleen opmaak als de bron ontbreekt)
     esc = esc.replace(/\[(\d{1,2})\]/g, (_, n) => {
       const u = citeHref(n);
