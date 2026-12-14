@@ -86,7 +86,7 @@
   overflow-x: auto;
   font-size: 12px;
 }
-.sp-ai-cite {
+.sp-ai-answer .sp-ai-cite {
   color: #c0c8e8;
   font-weight: 600;
   text-decoration: none;

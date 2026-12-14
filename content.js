@@ -315,7 +315,14 @@
   }
 
   // Mini-markdown → HTML (veilig: eerst escapen, dan formatteren)
-  function mdToHtml(md) {
+  // Citations [n] worden klikbare links naar sources[n-1] (zelfde nummering
+  // als de bronnenlijst onderaan het paneel en als de prompt in background.js).
+  function mdToHtml(md, sources = []) {
+    const citeHref = (n) => {
+      const u = sources[Number(n) - 1]?.url || "";
+      if (!/^https?:\/\//i.test(u)) return "";
+      return u.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    };
     let esc = (md || "")
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     // code blocks ``` ```
@@ -328,8 +335,13 @@
     esc = esc.replace(/^\s*[-•] (.*)$/gm, "<li>$1</li>");
     esc = esc.replace(/((?:<li>.*<\/li>\n?)+)/g, "<ul>$1</ul>");
     esc = esc.replace(/^\s*\d+[.)] (.*)$/gm, "<li>$1</li>");
-    // citaties [1] → superscript-link
-    esc = esc.replace(/\[(\d{1,2})\]/g, '<sup class="sp-ai-cite">[$1]</sup>');
+    // citaties [1] → klikbare link (fallback: alleen opmaak als de bron ontbreekt)
+    esc = esc.replace(/\[(\d{1,2})\]/g, (_, n) => {
+      const u = citeHref(n);
+      return u
+        ? `<a class="sp-ai-cite" href="${u}" title="${u}" target="_blank" rel="noopener">[${n}]</a>`
+        : `<sup class="sp-ai-cite">[${n}]</sup>`;
+    });
     // paragrafen
     esc = esc
       .split(/\n{2,}/)
@@ -377,7 +389,8 @@
         }
         return;
       }
-      body.innerHTML = `<div class="sp-ai-answer">${mdToHtml(resp.answer)}</div>`;
+      const effectiveSources = resp.sources?.length ? resp.sources : fresh;
+      body.innerHTML = `<div class="sp-ai-answer">${mdToHtml(resp.answer, effectiveSources)}</div>`;
       panel.querySelector(".sp-ai-meta").textContent = resp.usedExa
         ? "Verrijkt met Exa-zoekresultaten."
         : "Gebaseerd op Startpage-resultaten op deze pagina.";
