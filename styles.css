@@ -3,9 +3,9 @@
    zodat niets naar de hostpagina (Startpage) lekt. */
 #sp-ai-overview-panel,
 #sp-ai-floating-btn {
-  --sp-bg: #171a24;
+  --sp-bg: #171b25;
   --sp-surface: #1b1f2b;
-  --sp-border: #343a49;
+  --sp-border: #3b435b;
   --sp-text: #e5e8f0;
   --sp-muted: #929bad;
   --sp-link: #b7a1e8;
@@ -22,7 +22,7 @@
   position: relative;
   margin: 13px 0 34px;
   border: 1px solid var(--sp-border);
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--sp-bg);
   color: var(--sp-text);
   font: 13px/1.55 Arial, Helvetica, sans-serif;
@@ -176,7 +176,7 @@
   transform: translate(-50%, 50%);
   z-index: 1;
   padding: 10px 22px;
-  border: 1px solid #66718b;
+  border: 1px solid #3b435b;
   border-radius: 999px;
   background: var(--sp-bg);
   color: var(--sp-text);
