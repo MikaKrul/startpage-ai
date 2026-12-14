@@ -9,6 +9,8 @@
   const FLOATING_ID = "sp-ai-floating-btn";
   const DEBUG = false;
   const log = (...a) => DEBUG && console.log("[sp-ai]", ...a);
+  // Sterretje zoals in de mockup (SVG i.p.v. een tekenletter).
+  const SPARK_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z" fill="currentColor"/></svg>`;
 
   const getQuery = () => {
     try {
@@ -90,7 +92,7 @@
   }
 
   // ---- 2a. AI-knop rechtsonder ----
-  // Vaste pill-knop rechtsonder in Startpage-huisstijl (zie styles.css).
+  // Vaste AI-knop rechtsonder in mockup-stijl (zie styles.css).
   function ensureAiButton(query) {
     // Oude tab-kloon / hamburger-variant opruimen als die er nog staat
     document.getElementById(TAB_ID)?.remove();
@@ -101,22 +103,23 @@
       btn.type = "button";
       btn.title = "Toon AI-overzicht";
       btn.setAttribute("aria-label", "Toon AI-overzicht");
-      btn.innerHTML = `<span class="sp-ai-fab-spark">✦</span><span>AI-overzicht</span>`;
+      btn.innerHTML = `<span class="sp-ai-fab-spark">${SPARK_SVG}</span><span>AI-overzicht</span>`;
       btn.addEventListener("click", () => {
         // Query pas bij klik lezen: URL/input kan intussen zijn gevuld
         const q = getQuery() || query;
         if (!q) {
           // Geen stille no-op meer: toon het panel met een hint
           const panel = ensurePanel("");
+          setPanelOpen(panel, true);
+          panel.querySelector(".sp-ai-meta").textContent = "";
           panel.querySelector(".sp-ai-query").textContent = "";
           panel.querySelector(".sp-ai-body").innerHTML =
             `<p class="sp-ai-error">Geen zoekopdracht gevonden. Typ eerst iets in het zoekvak van Startpage en klik dan opnieuw op AI-overzicht.</p>`;
-          setTimeout(scrollToPanel, 50);
           return;
         }
+        // Bewust geen scroll naar het panel: de pagina blijft staan waar
+        // de gebruiker is; het panel verschijnt bovenaan de resultaten.
         generate(q, false);
-        // Panel staat er na generate() gegarandeerd; kort wachten voor scroll
-        setTimeout(scrollToPanel, 50);
       });
       (document.body || document.documentElement).appendChild(btn);
       log("AI-knop rechtsonder getoond");
@@ -142,6 +145,17 @@
       ) || null
     );
   }
+  // In-/uitgeklapt via één class op het panel (zie styles.css); het chevron-
+  // teken volgt de mockup: ⌃ = open, ⌄ = ingeklapt.
+  function setPanelOpen(panel, open) {
+    panel.classList.toggle("sp-ai-collapsed", !open);
+    const btn = panel.querySelector(".sp-ai-toggle");
+    if (!btn) return;
+    btn.textContent = open ? "⌃" : "⌄";
+    btn.setAttribute("aria-expanded", String(open));
+    btn.title = open ? "Inklappen" : "Uitklappen";
+  }
+
   function ensurePanel(query) {
     let panel = document.getElementById(PANEL_ID);
     if (panel) return panel;
@@ -150,31 +164,31 @@
     panel.setAttribute("aria-live", "polite");
     panel.innerHTML = `
       <div class="sp-ai-head">
-        <span class="sp-ai-spark">✦</span>
-        <span class="sp-ai-title">AI-overzicht</span>
-        <span class="sp-ai-spacer"></span>
-        <button class="sp-ai-retry" type="button" title="Opnieuw genereren">↻ Opnieuw</button>
-        <button class="sp-ai-toggle" type="button" aria-expanded="true" title="Inklappen">▾</button>
+        <div class="sp-ai-title"><span class="sp-ai-spark">${SPARK_SVG}</span>AI-overzicht</div>
+        <div class="sp-ai-actions">
+          <button class="sp-ai-retry" type="button" title="Opnieuw genereren">↻ Opnieuw</button>
+          <button class="sp-ai-toggle" type="button" aria-expanded="true" title="Inklappen">⌃</button>
+        </div>
       </div>
-      <div class="sp-ai-query"></div>
-      <div class="sp-ai-body"><div class="sp-ai-skeleton"><span></span><span></span><span></span></div><p class="sp-ai-status">Antwoord genereren…</p></div>
-      <div class="sp-ai-sources"></div>`;
+      <div class="sp-ai-collapsible">
+        <div class="sp-ai-query"></div>
+        <div class="sp-ai-body"><div class="sp-ai-skeleton"><span></span><span></span><span></span></div><p class="sp-ai-status">Antwoord genereren…</p></div>
+        <div class="sp-ai-sources"></div>
+      </div>
+      <div class="sp-ai-meta"></div>`;
 
-    panel.querySelector(".sp-ai-toggle").addEventListener("click", (e) => {
-      const body = panel.querySelector(".sp-ai-body");
-      const src = panel.querySelector(".sp-ai-sources");
-      const open = body.style.display !== "none";
-      body.style.display = open ? "none" : "";
-      src.style.display = open ? "none" : "";
-      e.currentTarget.textContent = open ? "▸" : "▾";
-      e.currentTarget.setAttribute("aria-expanded", String(!open));
+    panel.querySelector(".sp-ai-toggle").addEventListener("click", () => {
+      setPanelOpen(panel, panel.classList.contains("sp-ai-collapsed"));
     });
     panel.querySelector(".sp-ai-retry").addEventListener("click", () => generate(query, true));
 
     // Plaatsing: BOVENAAN, direct onder "Webresultaten" en boven het 1e resultaat.
     // Strategie: zet het panel vlak vóór de eerste ZICHTBARE resultaat-kaart. Die kaart
     // staat onder de "Webresultaten"-regel, dus het panel belandt er automatisch tussen.
-    // Enorme containers (#main/main) nooit als direct anker gebruiken (dat duwt het naar onder).
+    // Zonder resultaten (lege SERP / nog aan het laden): vóór het "geen resultaten"-
+    // blok, of anders bovenaan de resultatenkolom (#main). Grote wrappers (<main> op
+    // de SERP is een flex-container waarin ÓÓK de sidebar zit) nooit als anker
+    // gebruiken — daar krijgt het panel een eigen smalle kolom naast de resultaten.
     // Verborgen kaarten (0x0, bv. ingeklapte wiki/kennis-kaart) overslaan — daarachter
     // zou het panel onzichtbaar worden.
     const RESULT_SEL = ".w-gl__result, div.result, .web-result, section[class*='result']";
@@ -187,6 +201,16 @@
         } catch { /* volgende */ }
       }
       return null;
+    };
+    // "Geen resultaten"-blok zoeken (Startpage: div.noresults met de
+    // "Uh-oh, er zijn geen resultaten"-melding). De melding zit genest
+    // (div.noresults > div.noresults-empty), dus het BUITENSTE blok pakken.
+    const findNoResultsBlock = () => {
+      const scope = document.querySelector("#main") || document;
+      const all = [...scope.querySelectorAll(
+        ".noresults, .no-results, div[class*='noresult'], div[class*='no-result']"
+      )];
+      return all.find((el) => !all.some((o) => o !== el && o.contains(el))) || null;
     };
     const labelEl = findWebresultatenLabel();
     const firstCard = firstVisibleCard();
@@ -213,8 +237,52 @@
         // val door naar laatste fallback
       }
     }
+    // Geen kaarten én geen "Webresultaten"-label: lege SERP (of resultaten
+    // zijn nog aan het laden). Direct vóór het "geen resultaten"-blok is
+    // exact de plek waar de webresultaten zouden beginnen — het panel
+    // belandt dus in de resultatenkolom, net als bij een normale SERP.
+    const noRes = findNoResultsBlock();
+    if (noRes?.parentElement) {
+      try {
+        noRes.insertAdjacentElement("beforebegin", panel);
+        if (panel.isConnected) return panel;
+      } catch {
+        // val door naar kolom-fallback
+      }
+    }
+    // Resultatenkolom: #main (section) is de kolom zelf. NIET in <main>
+    // prependen — dat is op de SERP een flex-wrapper waarin ook de sidebar
+    // zit, waardoor het panel een eigen smalle kolom ernaast krijgt.
+    const col = document.querySelector("#main");
+    if (col) {
+      try {
+        col.prepend(panel);
+        if (panel.isConnected) return panel;
+      } catch {
+        // val door naar zoekbalk-fallback
+      }
+    }
+    // Geen resultatenkolom (bv. homepage): onder de zoekbalk plaatsen,
+    // niet boven de pagina-header. Form#search is het zichtbare
+    // zoekformulier; verborgen 0×0-formulieren overslaan.
+    const searchForm =
+      document.querySelector("form#search") ||
+      [...document.querySelectorAll("form")].find((f) => {
+        try {
+          const b = f.getBoundingClientRect();
+          return b.width > 200 && b.height > 20;
+        } catch { return false; }
+      });
+    if (searchForm?.parentElement) {
+      try {
+        searchForm.insertAdjacentElement("afterend", panel);
+        if (panel.isConnected) return panel;
+      } catch {
+        // val door naar laatste fallback
+      }
+    }
     // Laatste fallback: bovenaan de main-container, nooit onderaan
-    const container = document.querySelector("#main, main");
+    const container = document.querySelector("main");
     if (container) {
       try {
         container.prepend(panel);
@@ -274,11 +342,13 @@
 
   async function generate(query, force = false) {
     const panel = ensurePanel(query);
+    setPanelOpen(panel, true);
     const body = panel.querySelector(".sp-ai-body");
     const qEl = panel.querySelector(".sp-ai-query");
     qEl.textContent = `“${query}”`;
     if (!force && panel.dataset.q === query && panel.dataset.done === "1") return;
     if (!force && panel.dataset.busy === "1") return; // al bezig → geen dubbele aanroep
+    panel.querySelector(".sp-ai-meta").textContent = "";
     panel.dataset.busy = "1";
     panel.dataset.q = query;
 
@@ -307,24 +377,16 @@
         }
         return;
       }
-      body.innerHTML = `<div class="sp-ai-answer">${mdToHtml(resp.answer)}</div>` +
-        (resp.usedExa ? `<p class="sp-ai-meta">Verrijkt met Exa-zoekresultaten.</p>` : `<p class="sp-ai-meta">Gebaseerd op Startpage-resultaten op deze pagina.</p>`);
+      body.innerHTML = `<div class="sp-ai-answer">${mdToHtml(resp.answer)}</div>`;
+      panel.querySelector(".sp-ai-meta").textContent = resp.usedExa
+        ? "Verrijkt met Exa-zoekresultaten."
+        : "Gebaseerd op Startpage-resultaten op deze pagina.";
       if (resp.sources?.length) renderSources(resp.sources);
       panel.dataset.done = "1";
       panel.dataset.busy = "";
     } catch (e) {
       panel.dataset.busy = "";
       body.innerHTML = `<p class="sp-ai-error">Genereren mislukt: ${String(e?.message || e).slice(0, 300)}</p>`;
-    }
-  }
-
-  function scrollToPanel() {
-    const panel = document.getElementById(PANEL_ID);
-    if (panel) {
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      panel.classList.remove("sp-ai-flash");
-      void panel.offsetWidth;
-      panel.classList.add("sp-ai-flash");
     }
   }
 

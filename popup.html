@@ -3,30 +3,32 @@
 <head>
 <meta charset="utf-8" />
 <style>
-  body { width: 300px; margin: 0; padding: 14px; font: 13px/1.5 system-ui, sans-serif; color: #1a1a2e; }
+  /* Zelfde palet als de mockup / styles.css */
+  body { width: 300px; margin: 0; padding: 14px; font: 13px/1.55 Arial, Helvetica, sans-serif; background: #171a24; color: #e5e8f0; }
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .brand svg { flex-shrink: 0; }
   .brand h1 { font-size: 14px; margin: 0; }
-  .brand small { display: block; font-size: 11px; font-weight: 400; color: #666; }
+  .brand small { display: block; font-size: 11px; font-weight: 400; color: #929bad; }
   label { display: block; font-weight: 600; margin: 10px 0 4px; }
-  input, select { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #c9c9d6; border-radius: 8px; }
-  .hint { color: #555; font-size: 12px; margin: 4px 0 0; }
+  input, select { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #343a49; border-radius: 5px; background: #202636; color: #e5e8f0; font: inherit; }
+  input:focus, select:focus { outline: none; border-color: #a4adff; }
+  .hint { color: #929bad; font-size: 12px; margin: 4px 0 0; }
   .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-  button.save { width: 100%; margin-top: 12px; padding: 9px; border: 0; border-radius: 10px; background: #4658c7; color: #fff; font-weight: 700; cursor: pointer; }
-  button.save:hover { background: #5568d8; }
-  button.test { padding: 6px 10px; border: 1px solid #c9c9d6; border-radius: 8px; background: #f0f0f7; cursor: pointer; font-size: 12px; }
-  button.test:hover { border-color: #4658c7; }
+  button.save { width: 100%; margin-top: 12px; padding: 9px; border: 0; border-radius: 5px; background: #a4adff; color: #171a24; font: inherit; font-weight: 700; cursor: pointer; }
+  button.save:hover { background: #b7a1e8; }
+  button.test { padding: 6px 10px; border: 1px solid #343a49; border-radius: 5px; background: transparent; color: #e5e8f0; font: inherit; font-size: 12px; cursor: pointer; }
+  button.test:hover { background: #252a37; border-color: #59647c; }
   button.test:disabled { opacity: 0.6; cursor: wait; }
   .test-status { font-size: 12px; }
-  .test-status.ok { color: #2a7a2a; }
-  .test-status.err { color: #b3261e; }
-  #status { margin-top: 8px; font-size: 12px; min-height: 18px; color: #2a7a2a; }
-  a { color: #4658c7; }
+  .test-status.ok { color: #8fce91; }
+  .test-status.err { color: #ff9d94; }
+  #status { margin-top: 8px; font-size: 12px; min-height: 18px; color: #8fce91; }
+  a { color: #b7a1e8; }
 </style>
 </head>
 <body>
   <div class="brand">
-    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141a3d"/><path d="M16 6l2.3 7.7L26 16l-7.7 2.3L16 26l-2.3-7.7L6 16l7.7-2.3z" fill="#8ab4ff"/></svg>
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="5" fill="#1b1f2b" stroke="#343a49"/><path d="M16 6l2.3 7.7L26 16l-7.7 2.3L16 26l-2.3-7.7L6 16l7.7-2.3z" fill="#a4adff"/></svg>
     <h1>Startpage AI Overzicht<small>Zoeken met AI-samenvatting</small></h1>
   </div>
   <label for="groq">Groq API-key (gratis, vereist)</label>
