@@ -73,9 +73,7 @@
   outline-offset: 2px;
 }
 
-.sp-ai-collapsible { padding: 0 20px 28px; }
-.sp-ai-query { color: var(--sp-muted); font-size: 12px; margin-bottom: 10px; }
-.sp-ai-query:empty { display: none; }
+.sp-ai-collapsible { padding: 10px 20px 28px; }
 
 .sp-ai-body p,
 .sp-ai-answer p { margin: 0 0 13px; }

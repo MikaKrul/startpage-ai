@@ -114,7 +114,6 @@
           // Geen stille no-op meer: toon het panel met een hint
           const panel = ensurePanel("");
           setPanelOpen(panel, true);
-          panel.querySelector(".sp-ai-query").textContent = "";
           panel.querySelector(".sp-ai-body").innerHTML =
             `<p class="sp-ai-error">Geen zoekopdracht gevonden. Typ eerst iets in het zoekvak van Startpage en klik dan opnieuw op AI-overzicht.</p>`;
           return;
@@ -185,7 +184,6 @@
         </div>
       </div>
       <div class="sp-ai-collapsible">
-        <div class="sp-ai-query"></div>
         <div class="sp-ai-body"><div class="sp-ai-skeleton"><span></span><span></span><span></span></div><p class="sp-ai-status">Antwoord genereren…</p></div>
         <div class="sp-ai-sources"></div>
         <button class="sp-ai-sources-btn" type="button" aria-expanded="false" hidden>Bekijk bronnen +</button>
@@ -377,8 +375,6 @@
     const panel = ensurePanel(query);
     setPanelOpen(panel, true);
     const body = panel.querySelector(".sp-ai-body");
-    const qEl = panel.querySelector(".sp-ai-query");
-    qEl.textContent = `“${query}”`;
     if (!force && panel.dataset.q === query && panel.dataset.done === "1") return;
     if (!force && panel.dataset.busy === "1") return; // al bezig → geen dubbele aanroep
     panel.classList.remove("sp-ai-sources-open");
