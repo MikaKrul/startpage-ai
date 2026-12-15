@@ -7,6 +7,12 @@ Chrome-extensie (Manifest V3) die een **Google-style AI-overzicht** injecteert i
 - Antwoord via **gratis Groq API** (OpenAI-compatible, `openai/gpt-oss-120b`).
   > Groq schakelde `llama-3.3-70b-versatile` / `llama-3.1-8b-instant` uit op 16-08-2026; de extensie gebruikt `openai/gpt-oss-120b` (snel alternatief: `openai/gpt-oss-20b`) en migreert oude opgeslagen modelkeuzes automatisch.
 
+![AI-overzicht bovenaan de Startpage-resultaten, met vaste knop rechtsonder](docs/ai-overview.png)
+
+Uitgeklapt, met bronnenlijst onder het antwoord:
+
+![AI-overzicht uitgeklapt met bronnen-chips](docs/ai-overview-bronnen.png)
+
 ## Hoe het antwoord tot stand komt
 
 1. **Startpage-resultaten als basis (altijd, gratis).** Het content-script scrapet de top ~8 resultaten van de pagina zelf (titel + URL + snippet) en stuurt die als genummerde context naar Groq. Geen extra zoek-API nodig, privacy-vriendelijk.
