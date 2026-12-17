@@ -1,5 +1,8 @@
 // Startpage AI Overzicht – background service worker (MV3)
 // Aanroepen naar Groq + Exa gebeuren hier (geen CORS-problemen, key blijft uit de pagina).
+// API-keys worden NOOIT in platte tekst opgeslagen: alleen de worker ontsleutelt
+// ze (AES-GCM, zie keystore.js) om ze over HTTPS naar Groq/Exa te sturen.
+importScripts("keystore.js");
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const EXA_URL = "https://api.exa.ai/search";
 // Groq schakelde llama-3.3-70b-versatile / llama-3.1-8b-instant uit op 16-08-2026
@@ -16,6 +19,94 @@ const MODEL_ALIASES = {
 function resolveModel(m) {
   return MODEL_ALIASES[m] || m || DEFAULT_MODEL;
 }
+
+// ---- Versleutelde keyopslag ----
+// chrome.storage.local bevat alleen ciphertext-records (groqApiKeyEnc/exaApiKeyEnc).
+// De oude platte records (groqApiKey/exaApiKey, t/m v1.2.4) worden bij de eerste
+// gelegenheid versleuteld en daarna uit storage verwijderd.
+const ENC_KEYS = { groq: "groqApiKeyEnc", exa: "exaApiKeyEnc" };
+const LEGACY_KEYS = { groq: "groqApiKey", exa: "exaApiKey" };
+let migratePromise = null;
+
+function migrateLegacyKeysOnce() {
+  if (!migratePromise) {
+    migratePromise = (async () => {
+      const s = await chrome.storage.local.get([...Object.values(ENC_KEYS), ...Object.values(LEGACY_KEYS)]);
+      const updates = {};
+      const removes = [];
+      for (const kind of ["groq", "exa"]) {
+        const legacy = typeof s[LEGACY_KEYS[kind]] === "string" ? s[LEGACY_KEYS[kind]].trim() : "";
+        if (legacy) {
+          if (!s[ENC_KEYS[kind]]) updates[ENC_KEYS[kind]] = await KeyStore.encryptSecret(legacy);
+          removes.push(LEGACY_KEYS[kind]);
+        }
+      }
+      if (Object.keys(updates).length) await chrome.storage.local.set(updates);
+      if (removes.length) await chrome.storage.local.remove(removes);
+    })().catch((e) => {
+      migratePromise = null; // volgende keer opnieuw proberen
+      throw e;
+    });
+  }
+  return migratePromise;
+}
+
+async function getStoredApiKey(kind) {
+  await migrateLegacyKeysOnce();
+  const s = await chrome.storage.local.get(ENC_KEYS[kind]);
+  return KeyStore.decryptSecret(s[ENC_KEYS[kind]]);
+}
+
+// Status zonder keymateriaal naar buiten: alleen "ingesteld of niet" + datums.
+async function getKeyStatus() {
+  await migrateLegacyKeysOnce();
+  const s = await chrome.storage.local.get([ENC_KEYS.groq, ENC_KEYS.exa, "groqModel"]);
+  const [groq, exa] = await Promise.all([
+    KeyStore.decryptSecret(s[ENC_KEYS.groq]),
+    KeyStore.decryptSecret(s[ENC_KEYS.exa]),
+  ]);
+  return {
+    groqSet: !!groq,
+    exaSet: !!exa,
+    groqUpdatedAt: s[ENC_KEYS.groq]?.updatedAt || null,
+    exaUpdatedAt: s[ENC_KEYS.exa]?.updatedAt || null,
+    groqModel: s.groqModel || null,
+  };
+}
+
+async function saveApiKeys(msg) {
+  await migrateLegacyKeysOnce();
+  const updates = {};
+  const removes = [];
+  for (const kind of ["groq", "exa"]) {
+    const cap = kind === "groq" ? "Groq" : "Exa";
+    if (msg[`clear${cap}`]) {
+      removes.push(ENC_KEYS[kind], LEGACY_KEYS[kind]);
+      continue;
+    }
+    const value = typeof msg[`${kind}ApiKey`] === "string" ? msg[`${kind}ApiKey`].trim() : "";
+    if (value) {
+      updates[ENC_KEYS[kind]] = await KeyStore.encryptSecret(value);
+      removes.push(LEGACY_KEYS[kind]);
+    }
+    // Leeg veld = niets aangeleverd → bestaande key laten staan.
+  }
+  if (Object.keys(updates).length) await chrome.storage.local.set(updates);
+  if (removes.length) await chrome.storage.local.remove(removes);
+  if (msg.groqModel) await chrome.storage.local.set({ groqModel: resolveModel(msg.groqModel) });
+  return getKeyStatus();
+}
+
+function openWelcomePage() {
+  return chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
+}
+
+// Bij installatie: instelpagina openen. Bij elke start/update: oude platte keys migreren.
+chrome.runtime.onInstalled.addListener((details) => {
+  migrateLegacyKeysOnce().catch(() => {});
+  if (details.reason === "install") openWelcomePage().catch(() => {});
+});
+migrateLegacyKeysOnce().catch(() => {});
 
 function numberedContext(results) {
   return results
@@ -115,10 +206,36 @@ async function testExa(apiKey) {
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  // Keys opslaan/verwijderen en status opvragen. Nooit een key terugsturen of
+  // in platte tekst bewaren; de pagina's (popup/instelpagina) zien alleen status.
+  if (msg?.type === "SAVE_API_KEYS" || msg?.type === "GET_KEY_STATUS") {
+    (async () => {
+      try {
+        const status = msg.type === "SAVE_API_KEYS" ? await saveApiKeys(msg) : await getKeyStatus();
+        sendResponse({ ok: true, ...status });
+      } catch (e) {
+        sendResponse({ ok: false, error: String(e?.message || e) });
+      }
+    })();
+    return true;
+  }
+  if (msg?.type === "OPEN_WELCOME_PAGE") {
+    (async () => {
+      try {
+        await openWelcomePage();
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({ ok: false, error: String(e?.message || e) });
+      }
+    })();
+    return true;
+  }
   if (msg?.type === "TEST_GROQ_KEY") {
     (async () => {
       try {
-        await testGroq(msg.apiKey, msg.model);
+        // Getypte (nog niet opgeslagen) key heeft voorrang; anders de opgeslagen key testen.
+        const apiKey = (typeof msg.apiKey === "string" ? msg.apiKey.trim() : "") || (await getStoredApiKey("groq"));
+        await testGroq(apiKey, msg.model);
         sendResponse({ ok: true });
       } catch (e) {
         sendResponse({ ok: false, error: String(e?.message || e) });
@@ -129,7 +246,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "TEST_EXA_KEY") {
     (async () => {
       try {
-        await testExa(msg.apiKey);
+        const apiKey = (typeof msg.apiKey === "string" ? msg.apiKey.trim() : "") || (await getStoredApiKey("exa"));
+        await testExa(apiKey);
         sendResponse({ ok: true });
       } catch (e) {
         sendResponse({ ok: false, error: String(e?.message || e) });
@@ -139,8 +257,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
   if (msg?.type !== "GENERATE_AI_OVERVIEW") return false;
   (async () => {
-    const store = await chrome.storage.local.get(["groqApiKey", "exaApiKey", "groqModel"]);
-    if (!store.groqApiKey) {
+    const [groqApiKey, exaApiKey] = await Promise.all([getStoredApiKey("groq"), getStoredApiKey("exa")]);
+    const store = await chrome.storage.local.get(["groqModel"]);
+    if (!groqApiKey) {
       sendResponse({ ok: false, code: "NO_GROQ_KEY", error: "Geen Groq API-key ingesteld" });
       return;
     }
@@ -148,9 +267,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     let sources = domResults;
     let usedExa = false;
     // Optioneel: verrijk DOM-context met Exa (als key is ingevuld)
-    if (store.exaApiKey) {
+    if (exaApiKey) {
       try {
-        const exa = await searchExa(store.exaApiKey, msg.query);
+        const exa = await searchExa(exaApiKey, msg.query);
         const seen = new Set(sources.map((s) => s.url));
         for (const r of exa) {
           if (!seen.has(r.url)) {
@@ -169,7 +288,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       return;
     }
     try {
-      const answer = await askGroq(store.groqApiKey, store.groqModel, msg.query, sources);
+      const answer = await askGroq(groqApiKey, store.groqModel, msg.query, sources);
       sendResponse({ ok: true, answer, sources, usedExa });
     } catch (e) {
       sendResponse({ ok: false, error: String(e?.message || e) });

@@ -124,6 +124,16 @@
   padding: 10px 12px;
 }
 .sp-ai-error code { background: var(--sp-bg); padding: 1px 5px; border-radius: 4px; }
+.sp-ai-open-setup {
+  background: var(--sp-accent, #a4adff);
+  color: #171a24;
+  border: 0;
+  border-radius: 5px;
+  padding: 7px 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
 
 /* Bronnen zijn standaard verborgen achter de "Bekijk bronnen"-pil. */
 .sp-ai-sources {

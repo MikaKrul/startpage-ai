@@ -24,7 +24,7 @@ jobs:
           VERSION=$(node -p "require('./manifest.json').version")
           ZIP="startpage-ai-v${VERSION}.zip"
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
-          zip -r "$ZIP" manifest.json content.js background.js popup.html popup.js styles.css icons
+          zip -r "$ZIP" manifest.json content.js background.js keystore.js welcome.html welcome.js welcome.css popup.html popup.js styles.css icons
           unzip -l "$ZIP"
 
       - name: Upload artifact

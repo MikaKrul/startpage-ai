@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Startpage AI Overzicht instellen</title>
+<link rel="stylesheet" href="welcome.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="brand">
+      <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="5" fill="#1b1f2b" stroke="#343a49"/><path d="M16 6l2.3 7.7L26 16l-7.7 2.3L16 26l-2.3-7.7L6 16l7.7-2.3z" fill="#a4adff"/></svg>
+      <div>
+        <h1>Welkom bij Startpage AI Overzicht</h1>
+        <p>Nog één stap: koppel je eigen (gratis) API-keys. Dat duurt een minuut.</p>
+      </div>
+    </header>
+
+    <section class="security" aria-label="Beveiliging van je keys">
+      <h2>Je keys blijven van jou</h2>
+      <ul>
+        <li>Ze worden <strong>versleuteld opgeslagen</strong> (AES-GCM) en nooit in platte tekst bewaard.</li>
+        <li>De extensie toont ze daarna <strong>nergens meer</strong> — ook niet in de popup. Je ziet alleen “ingesteld” of “niet ingesteld”.</li>
+        <li>Ze worden <strong>alleen naar Groq en Exa zelf</strong> gestuurd, nooit naar Startpage of andere sites.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <span class="step">1</span>
+        <div>
+          <h2>Groq-key <span class="badge required">Vereist</span></h2>
+          <p>Hiermee schrijft de AI het overzicht. Een gratis key is zo aangemaakt, zonder creditcard.</p>
+        </div>
+      </div>
+      <ol class="steps">
+        <li>
+          <a class="console-btn" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">
+            Maak gratis Groq-key aan <span aria-hidden="true">↗</span>
+            <small>console.groq.com/keys</small>
+          </a>
+        </li>
+        <li>Log in (of maak een account), klik op <strong>Create API Key</strong>, geef een naam en kopieer de key. Hij begint met <code>gsk_…</code></li>
+        <li>Plak de key hieronder en klik op “Keys beveiligd opslaan”.</li>
+      </ol>
+      <label for="groq">Groq API-key</label>
+      <div class="field">
+        <input id="groq" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" />
+        <button class="toggle" id="toggleGroq" type="button" aria-pressed="false">Toon</button>
+      </div>
+      <div class="row">
+        <button class="test" id="testGroq" type="button">Test Groq-key</button>
+        <span class="test-status" id="groqStatus" role="status"></span>
+        <span class="saved-badge" id="groqSaved" hidden>✓ Ingesteld</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <span class="step">2</span>
+        <div>
+          <h2>Exa-key <span class="badge optional">Optioneel</span></h2>
+          <p>Verrijkt de Startpage-resultaten met extra bronnen. Zonder Exa werkt de extensie ook, alleen op basis van wat Startpage zelf toont.</p>
+        </div>
+      </div>
+      <ol class="steps">
+        <li>
+          <a class="console-btn" href="https://dashboard.exa.ai/api-keys" target="_blank" rel="noopener noreferrer">
+            Maak Exa-key aan <span aria-hidden="true">↗</span>
+            <small>dashboard.exa.ai/api-keys</small>
+          </a>
+        </li>
+        <li>Log in (of maak een account), ga naar <strong>API Keys</strong>, maak een key aan en kopieer hem. Controleer op de site wat een nieuw account kost of gratis krijgt.</li>
+        <li>Plak de key hieronder — of sla deze stap gerust over.</li>
+      </ol>
+      <label for="exa">Exa API-key</label>
+      <div class="field">
+        <input id="exa" type="password" placeholder="Plak je Exa-key (optioneel)" autocomplete="off" spellcheck="false" />
+        <button class="toggle" id="toggleExa" type="button" aria-pressed="false">Toon</button>
+      </div>
+      <div class="row">
+        <button class="test" id="testExa" type="button">Test Exa-key</button>
+        <span class="test-status" id="exaStatus" role="status"></span>
+        <span class="saved-badge" id="exaSaved" hidden>✓ Ingesteld</span>
+      </div>
+    </section>
+
+    <button class="save" id="save" type="button">Keys beveiligd opslaan</button>
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <section class="done" id="done" hidden>
+      <h2>Gelukt — je kunt zoeken</h2>
+      <p>Ga naar Startpage en zoek naar iets. Klik daarna op de knop <strong>AI-overzicht</strong> rechtsonder.</p>
+      <a class="console-btn big" href="https://www.startpage.com" target="_blank" rel="noopener noreferrer">Ga naar Startpage <span aria-hidden="true">↗</span></a>
+      <p class="fine">Keys later wijzigen of verwijderen? Dat kan via het extensie-icoon in de werkbalk. Dit tabblad mag je sluiten zodra je klaar bent.</p>
+    </section>
+  </main>
+  <script src="welcome.js"></script>
+</body>
+</html>

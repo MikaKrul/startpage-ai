@@ -404,7 +404,10 @@
       if (!resp?.ok) {
         panel.dataset.busy = "";
         if (resp?.code === "NO_GROQ_KEY") {
-          body.innerHTML = `<p class="sp-ai-error">Voeg eerst je <strong>gratis Groq API-key</strong> toe via de extensie-popup (icoon in de werkbalk → <em>Startpage AI Overzicht</em>). Haal er een op via <code>console.groq.com/keys</code>.</p>`;
+          body.innerHTML = `<p class="sp-ai-error">Voeg eerst je <strong>gratis Groq API-key</strong> toe via de instelpagina van de extensie. Haal er een op via <code>console.groq.com/keys</code>.</p><p><button type="button" class="sp-ai-open-setup">Instelpagina openen</button></p>`;
+          body.querySelector(".sp-ai-open-setup")?.addEventListener("click", () => {
+            chrome.runtime.sendMessage({ type: "OPEN_WELCOME_PAGE" }).catch(() => {});
+          });
         } else {
           body.innerHTML = `<p class="sp-ai-error">Genereren mislukt: ${(resp?.error || "onbekende fout").toString().slice(0, 300)}</p>`;
         }

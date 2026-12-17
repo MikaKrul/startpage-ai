@@ -23,7 +23,12 @@
   .test-status.ok { color: #8fce91; }
   .test-status.err { color: #ff9d94; }
   #status { margin-top: 8px; font-size: 12px; min-height: 18px; color: #8fce91; }
+  #status.err { color: #ff9d94; }
   a { color: #b7a1e8; }
+  .saved-badge { font-size: 11px; font-weight: 700; color: #8fce91; border: 1px solid #2f4d33; background: #182118; padding: 1px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+  button.test.danger { color: #ff9d94; }
+  button.test.danger:hover { border-color: #ff9d94; }
+  button.test:disabled { opacity: 0.45; cursor: default; }
 </style>
 </head>
 <body>
@@ -32,9 +37,10 @@
     <h1>Startpage AI Overzicht<small>Zoeken met AI-samenvatting</small></h1>
   </div>
   <label for="groq">Groq API-key (gratis, vereist)</label>
-  <input id="groq" type="password" placeholder="gsk_…" autocomplete="off" />
-  <div class="row"><button class="test" id="testGroq" type="button">Test Groq-key</button><span class="test-status" id="groqStatus"></span></div>
-  <p class="hint">Gratis key via <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a> → Create API Key. Key blijft lokaal in je browser.</p>
+  <input id="groq" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" />
+  <div class="row"><button class="test" id="testGroq" type="button">Test Groq-key</button><span class="test-status" id="groqStatus"></span><span class="saved-badge" id="groqSaved" hidden>✓ Ingesteld</span></div>
+  <div class="row" style="margin-top:6px"><button class="test danger" id="clearGroq" type="button" disabled>Verwijder Groq-key</button></div>
+  <p class="hint">Nog geen key? <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Maak gratis een Groq-key aan ↗</a> (console.groq.com/keys → Create API Key) en plak hem hier. Leeg laten = bestaande key behouden.</p>
 
   <label for="model">Model</label>
   <select id="model">
@@ -43,12 +49,14 @@
   </select>
 
   <label for="exa">Exa API-key (optioneel)</label>
-  <input id="exa" type="password" placeholder="Extra zoekverrijking" autocomplete="off" />
-  <div class="row"><button class="test" id="testExa" type="button">Test Exa-key</button><span class="test-status" id="exaStatus"></span></div>
-  <p class="hint">Zonder Exa gebruikt de extensie alleen de Startpage-resultaten op de pagina. Met Exa worden ze verrijkt.</p>
+  <input id="exa" type="password" placeholder="Extra zoekverrijking" autocomplete="off" spellcheck="false" />
+  <div class="row"><button class="test" id="testExa" type="button">Test Exa-key</button><span class="test-status" id="exaStatus"></span><span class="saved-badge" id="exaSaved" hidden>✓ Ingesteld</span></div>
+  <div class="row" style="margin-top:6px"><button class="test danger" id="clearExa" type="button" disabled>Verwijder Exa-key</button></div>
+  <p class="hint">Zonder Exa gebruikt de extensie alleen de Startpage-resultaten op de pagina. Met Exa worden ze verrijkt. Key aanmaken: <a href="https://dashboard.exa.ai/api-keys" target="_blank" rel="noopener noreferrer">dashboard.exa.ai/api-keys ↗</a></p>
 
   <button class="save" id="save">Opslaan</button>
-  <div id="status"></div>
+  <div id="status" role="status"></div>
+  <p class="hint">Keys worden versleuteld bewaard en nooit meer in tekst getoond — alleen of ze zijn ingesteld. <a href="#" id="openSetup">Instelpagina opnieuw openen</a></p>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,0 +1,49 @@
+/* Zelfde palet als popup.html / styles.css (donker Startpage-thema) */
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.6 Arial, Helvetica, sans-serif; background: #12141c; color: #e5e8f0; }
+.page { max-width: 680px; margin: 0 auto; padding: 40px 20px 56px; }
+.brand { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 22px; }
+.brand svg { flex-shrink: 0; margin-top: 2px; }
+.brand h1 { font-size: 24px; margin: 0 0 4px; }
+.brand p { margin: 0; color: #929bad; }
+.security { border: 1px solid #343a49; border-left: 4px solid #a4adff; border-radius: 8px; background: #171a24; padding: 14px 18px; margin-bottom: 22px; }
+.security h2 { font-size: 15px; margin: 0 0 6px; }
+.security ul { margin: 0; padding-left: 18px; color: #c3c9d9; font-size: 13.5px; }
+.security li + li { margin-top: 3px; }
+.card { border: 1px solid #343a49; border-radius: 8px; background: #171a24; padding: 20px; margin-bottom: 18px; }
+.card-head { display: flex; gap: 12px; align-items: flex-start; }
+.step { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #a4adff; color: #171a24; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+.card h2 { font-size: 17px; margin: 0 0 4px; }
+.card-head p { margin: 0; color: #929bad; font-size: 13.5px; }
+.badge { font-size: 11px; font-weight: 700; vertical-align: middle; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+.badge.required { background: #2b2118; color: #f0b26b; border: 1px solid #6b4a2b; }
+.badge.optional { background: #202636; color: #929bad; border: 1px solid #343a49; }
+.steps { margin: 16px 0 6px; padding-left: 22px; color: #c3c9d9; font-size: 14px; }
+.steps li + li { margin-top: 8px; }
+.steps code { background: #202636; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+a.console-btn { display: flex; align-items: center; gap: 8px; text-decoration: none; background: #a4adff; color: #171a24; font-weight: 700; padding: 10px 14px; border-radius: 6px; margin: 4px 0 10px; }
+a.console-btn:hover { background: #b7a1e8; }
+a.console-btn small { font-weight: 400; font-size: 12px; opacity: 0.75; margin-left: auto; }
+a.console-btn.big { justify-content: center; margin-top: 14px; }
+label { display: block; font-weight: 600; margin: 14px 0 5px; font-size: 14px; }
+.field { display: flex; gap: 8px; }
+input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid #343a49; border-radius: 6px; background: #202636; color: #e5e8f0; font: inherit; }
+input:focus { outline: none; border-color: #a4adff; }
+button.toggle, button.test { padding: 8px 12px; border: 1px solid #343a49; border-radius: 6px; background: transparent; color: #e5e8f0; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+button.toggle:hover, button.test:hover { background: #252a37; border-color: #59647c; }
+button.test:disabled { opacity: 0.6; cursor: wait; }
+.row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.test-status { font-size: 13px; }
+.test-status.ok { color: #8fce91; }
+.test-status.err { color: #ff9d94; }
+.saved-badge { font-size: 12px; font-weight: 700; color: #8fce91; border: 1px solid #2f4d33; background: #182118; padding: 2px 9px; border-radius: 999px; margin-left: auto; }
+button.save { width: 100%; padding: 13px; border: 0; border-radius: 6px; background: #a4adff; color: #171a24; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+button.save:hover { background: #b7a1e8; }
+button.save:disabled { opacity: 0.6; cursor: wait; }
+#status { margin-top: 10px; font-size: 14px; min-height: 22px; }
+#status.ok { color: #8fce91; }
+#status.err { color: #ff9d94; }
+.done { border: 1px solid #2f4d33; background: #141a14; border-radius: 8px; padding: 18px 20px; margin-top: 18px; }
+.done h2 { font-size: 17px; margin: 0 0 6px; }
+.done p { margin: 0; color: #c3c9d9; }
+.done .fine { font-size: 12.5px; color: #929bad; margin-top: 12px; }
